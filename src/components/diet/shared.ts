@@ -325,31 +325,62 @@ async function parseXlsxBase64(
 
     const items: Item[] = [];
     const warnings: string[] = [];
-    for (let r = 1; r < rows.length; r++) {
-      const row = rows[r];
-      if (!row || row.every((x) => !x)) continue;
-      const c0 = (row[0] || "").trim();
-      const dayMatch = days.findIndex((d) =>
-        d.toLowerCase().startsWith(c0.toLowerCase().slice(0, 3)),
-      );
-      if (dayMatch >= 0 && row[2]) {
-        items.push({
-          id: `imp-${r}-${Date.now()}`,
-          day: dayMatch,
-          meal: row[1] || "Meal",
-          food: row[2] || "",
-          planned: row[3] || "1 serving",
-          source: "Excel Import",
-        });
-      } else if (row.length >= 2 && row[1]) {
-        items.push({
-          id: `imp-${r}-${Date.now()}`,
-          day: 0,
-          meal: c0 || "Meal",
-          food: row[1] || "",
-          planned: row[2] || "1 serving",
-          source: "Excel Import",
-        });
+
+    const headerIdx = rows.findIndex(
+      (row) => (row[0] || "").trim().toLowerCase() === "day",
+    );
+
+    if (headerIdx >= 0) {
+      const headers = rows[headerIdx].map((h) => h.trim());
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.every((x) => !x)) continue;
+        const c0 = (row[0] || "").trim();
+        const dayMatch = days.findIndex((d) =>
+          d.toLowerCase().startsWith(c0.toLowerCase().slice(0, 3)),
+        );
+        if (dayMatch < 0) continue;
+        for (let c = 1; c < headers.length; c++) {
+          const mealName = headers[c];
+          const foodText = (row[c] || "").trim();
+          if (!mealName || !foodText) continue;
+          items.push({
+            id: `imp-${dayMatch}-${c}-${Date.now()}`,
+            day: dayMatch,
+            meal: mealName,
+            food: foodText,
+            planned: "",
+            source: "Excel Import",
+          });
+        }
+      }
+    } else {
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.every((x) => !x)) continue;
+        const c0 = (row[0] || "").trim();
+        const dayMatch = days.findIndex((d) =>
+          d.toLowerCase().startsWith(c0.toLowerCase().slice(0, 3)),
+        );
+        if (dayMatch >= 0 && row[2]) {
+          items.push({
+            id: `imp-${r}-${Date.now()}`,
+            day: dayMatch,
+            meal: row[1] || "Meal",
+            food: row[2] || "",
+            planned: row[3] || "1 serving",
+            source: "Excel Import",
+          });
+        } else if (row.length >= 2 && row[1]) {
+          items.push({
+            id: `imp-${r}-${Date.now()}`,
+            day: 0,
+            meal: c0 || "Meal",
+            food: row[1] || "",
+            planned: row[2] || "1 serving",
+            source: "Excel Import",
+          });
+        }
       }
     }
 
@@ -464,7 +495,7 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
     const rep = db.reports.find((r: any) => r.date === qDate) || null;
     return {
       date: qDate,
-      plan,
+      plan: plan ? { ...plan, items: dayItems } : null,
       items: dayItems,
       report: rep,
     };
