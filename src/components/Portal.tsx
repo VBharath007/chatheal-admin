@@ -66,6 +66,7 @@ const adminNav = [
   ["Package studio", "/packages", Sparkles],
   ["Appointments", "/appointments", CalendarDays],
   ["Live sessions", "/sessions", Video],
+  ["Nutrition insights", "/progress", Activity],
 ] as const;
 import { usePortalState } from "./portal-state";
 import { PortalContext } from "./portal-context";

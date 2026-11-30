@@ -101,11 +101,13 @@ export default function ProgressScreen() {
   } | null>(null);
 
   useEffect(() => {
-    setSelectedDay("");
-    if (demo) {
-      setDietAnalytics(null);
-      return;
+    if (admin && !target && clients.length) {
+      setTarget(clients[0].id);
     }
+  }, [admin, target, clients.length]);
+
+  useEffect(() => {
+    setSelectedDay("");
     if (admin && !target) {
       setDietAnalytics(null);
       return;

@@ -571,6 +571,91 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
     return { ok: true, report: rep };
   }
 
+  if (p === "/analytics") {
+    const plan = db.plans.find((pl: any) => pl.published) || db.plans[0] || null;
+    const uid = url.searchParams.get("user_id") || "";
+    const calcDay = (dStr: string) => {
+      const dayIdx = (new Date(dStr + "T00:00:00Z").getUTCDay() + 6) % 7;
+      const dayItems: any[] = plan
+        ? (plan.items || []).filter((i: any) => Number(i.day) === dayIdx)
+        : [];
+      const rep = (db.reports || []).find(
+        (r: any) => r.date === dStr && (!uid || r.user_id === uid || r.user_id === "client"),
+      );
+      let calories = 0;
+      let protein = 0;
+      let carbs = 0;
+      let fat = 0;
+      let fiber = 0;
+      if (rep) {
+        for (const e of rep.entries || []) {
+          if (e.status === "skipped") continue;
+          const planned = dayItems.find((i: any) => i.id === e.id || i.id === e.item_id);
+          const est = estimateMacros(e.replacement_food || planned?.food || e.food || "");
+          calories += Number(e.calories ?? est.calories) || 0;
+          protein += Number(e.protein ?? est.protein) || 0;
+          carbs += Number(e.carbs ?? est.carbs) || 0;
+          fat += Number(e.fat ?? est.fat) || 0;
+          fiber += Number(e.fiber ?? est.fiber) || 0;
+        }
+        for (const ex of rep.extras || []) {
+          if (!ex.food) continue;
+          const est = estimateMacros(ex.food);
+          calories += Number(ex.calories ?? est.calories) || 0;
+          protein += Number(ex.protein ?? est.protein) || 0;
+          carbs += Number(ex.carbs ?? est.carbs) || 0;
+          fat += Number(ex.fat ?? est.fat) || 0;
+          fiber += Number(ex.fiber ?? est.fiber) || 0;
+        }
+      }
+      return {
+        date: dStr,
+        calories: Math.round(calories),
+        protein: Math.round(protein),
+        carbs: Math.round(carbs),
+        fat: Math.round(fat),
+        fiber: Math.round(fiber),
+        hasReport: !!(rep && ((rep.entries && rep.entries.length) || (rep.extras && rep.extras.length))),
+        submitted: !!rep?.submitted_at,
+      };
+    };
+
+    const days7 = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(qDate + "T00:00:00Z");
+      d.setUTCDate(d.getUTCDate() - 6 + i);
+      return calcDay(d.toISOString().slice(0, 10));
+    });
+    const todayData = days7[6];
+    const totals = days7.reduce(
+      (acc, d) => ({
+        calories: acc.calories + d.calories,
+        protein: acc.protein + d.protein,
+        carbs: acc.carbs + d.carbs,
+        fat: acc.fat + d.fat,
+        fiber: acc.fiber + d.fiber,
+      }),
+      { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
+    );
+    const activeDays = days7.filter((d) => d.calories > 0).length;
+    const div = Math.max(activeDays, 1);
+    return {
+      date: qDate,
+      today: todayData,
+      week: {
+        days: days7,
+        totals,
+        averages: {
+          calories: Math.round(totals.calories / div),
+          protein: Math.round(totals.protein / div),
+          carbs: Math.round(totals.carbs / div),
+          fat: Math.round(totals.fat / div),
+          fiber: Math.round(totals.fiber / div),
+        },
+        activeDays,
+      },
+    };
+  }
+
   if (p === "/care/workspace" || p === "/care/report-rows") {
     const plan = db.plans.find((pl: any) => pl.published) || db.plans[0] || null;
     const dayIdx = (new Date(qDate + "T00:00:00Z").getUTCDay() + 6) % 7;
