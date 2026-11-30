@@ -749,6 +749,218 @@ export async function request(
   }
 }
 
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    c ^= bytes[i];
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function xmlEsc(v: unknown): string {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function colRef(c: number): string {
+  let s = "";
+  let n = c + 1;
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function buildXlsxBlob(rows: (string | number)[][]): Blob {
+  const enc = new TextEncoder();
+  const sheetRows = rows
+    .map((row, rIdx) => {
+      const cells = row
+        .map((val, cIdx) => {
+          const ref = colRef(cIdx) + (rIdx + 1);
+          if (typeof val === "number" && Number.isFinite(val)) {
+            return `<c r="${ref}"><v>${val}</v></c>`;
+          }
+          return `<c r="${ref}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+        })
+        .join("");
+      return `<row r="${rIdx + 1}">${cells}</row>`;
+    })
+    .join("");
+
+  const files: [string, Uint8Array][] = [
+    [
+      "[Content_Types].xml",
+      enc.encode(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+      ),
+    ],
+    [
+      "_rels/.rels",
+      enc.encode(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      ),
+    ],
+    [
+      "xl/workbook.xml",
+      enc.encode(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      ),
+    ],
+    [
+      "xl/_rels/workbook.xml.rels",
+      enc.encode(
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+      ),
+    ],
+    [
+      "xl/worksheets/sheet1.xml",
+      enc.encode(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`,
+      ),
+    ],
+  ];
+
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+
+  for (const [name, data] of files) {
+    const nameBytes = enc.encode(name);
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    local.set(nameBytes, 30);
+    localParts.push(local, data);
+
+    const central = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    central.set(nameBytes, 46);
+    centralParts.push(central);
+
+    offset += local.length + data.length;
+  }
+
+  const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+
+  return new Blob(
+    [...(localParts as BlobPart[]), ...(centralParts as BlobPart[]), eocd as BlobPart],
+    {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    },
+  );
+}
+
+function buildStandaloneXlsx(path: string): Blob {
+  const db = getDietDb();
+  const url = new URL(path, "http://demo");
+  const qDate = url.searchParams.get("date") || today();
+  const uid = url.searchParams.get("user_id") || "";
+  const plan = db.plans.find((pl: any) => pl.published) || db.plans[0] || null;
+  const dayIdx = (new Date(qDate + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const dayItems: any[] = plan
+    ? (plan.items || []).filter((i: any) => Number(i.day) === dayIdx)
+    : [];
+
+  const rows: (string | number)[][] = [
+    [
+      "Client",
+      "Date",
+      "Category",
+      "Meal",
+      "Food",
+      "Planned / Portion",
+      "Status",
+      "Calories (kcal)",
+      "Protein (g)",
+      "Fat (g)",
+      "Carbs (g)",
+      "Fibre (g)",
+    ],
+  ];
+
+  const reps = (db.reports || []).filter(
+    (r: any) => (!uid || r.user_id === uid) && (!url.searchParams.get("date") || r.date === qDate),
+  );
+  const rep = reps[0];
+  const clientName = rep?.name || rep?.user_name || "Bharath";
+  const catName = rep?.category_name || plan?.category_name || "Gut Health & Hormone Balance";
+
+  for (const item of dayItems) {
+    const entry = (rep?.entries || []).find(
+      (e: any) => e.id === item.id || e.item_id === item.id,
+    );
+    const foodName = entry?.replacement_food || item.food;
+    const est = estimateMacros(foodName);
+    rows.push([
+      clientName,
+      qDate,
+      catName,
+      item.meal,
+      foodName,
+      entry?.quantity ? `${entry.quantity} ${entry.unit || "g"}` : item.planned || "",
+      entry?.status || "planned",
+      entry?.calories ?? est.calories,
+      entry?.protein ?? est.protein,
+      entry?.fat ?? est.fat,
+      entry?.carbs ?? est.carbs,
+      entry?.fiber ?? est.fiber,
+    ]);
+  }
+
+  for (const ex of rep?.extras || []) {
+    if (!ex.food) continue;
+    const est = estimateMacros(ex.food);
+    rows.push([
+      clientName,
+      qDate,
+      catName,
+      "Extra / Hotel Food",
+      ex.food,
+      ex.quantity ? `${ex.quantity} ${ex.unit || "g"}` : "Extra",
+      "extra",
+      ex.calories ?? est.calories,
+      ex.protein ?? est.protein,
+      ex.fat ?? est.fat,
+      ex.carbs ?? est.carbs,
+      ex.fiber ?? est.fiber,
+    ]);
+  }
+
+  return buildXlsxBlob(rows);
+}
+
 export async function download(path: string, name: string) {
   try {
     const r = await fetch(
@@ -769,13 +981,11 @@ export async function download(path: string, name: string) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch {
-    const blob = new Blob([JSON.stringify(getDietDb(), null, 2)], {
-      type: "application/json",
-    });
+    const blob = buildStandaloneXlsx(path);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = name;
+    a.download = name.endsWith(".xlsx") ? name : name + ".xlsx";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
