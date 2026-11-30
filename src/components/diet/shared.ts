@@ -514,12 +514,23 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
   }
 
   if (p === "/reports") {
-    return db.reports.filter(
-      (r: any) =>
-        (!url.searchParams.get("date") || r.date === qDate) &&
-        (!url.searchParams.get("category_id") ||
-          r.category_id === url.searchParams.get("category_id")),
-    );
+    return (db.reports || [])
+      .filter(
+        (r: any) =>
+          (!url.searchParams.get("date") || r.date === qDate) &&
+          (!url.searchParams.get("category_id") ||
+            r.category_id === url.searchParams.get("category_id")),
+      )
+      .map((r: any) => ({
+        ...r,
+        name: r.name || r.user_name || "Client",
+        items: Array.isArray(r.items)
+          ? r.items
+          : Array.isArray(r.entries)
+            ? r.entries
+            : [],
+        extras: Array.isArray(r.extras) ? r.extras : [],
+      }));
   }
 
   if (p === "/today") {

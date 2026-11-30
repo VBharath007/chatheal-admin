@@ -678,7 +678,7 @@ export default function DietScreen() {
 
             <p className="hint spaced">
               {reports.filter((r) => r.submitted_at).length} submitted ·{" "}
-              {reports.filter((r) => !r.submitted_at && r.items.length).length}{" "}
+              {reports.filter((r) => !r.submitted_at && (r.items || []).length).length}{" "}
               pending
             </p>
             {!reports.length && (
@@ -691,12 +691,12 @@ export default function DietScreen() {
               <div className="item" key={r.user_id}>
                 <div className="diet-item-row">
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                    <b>{r.name}</b>
+                    <b>{r.name || "Client"}</b>
                     <span className="pill">{r.category_name}</span>
                     <span className="hint">
                       {r.submitted_at
                         ? "Submitted"
-                        : r.items.length
+                        : (r.items || []).length
                           ? "Pending"
                           : "No meals planned"}
                     </span>
@@ -710,7 +710,7 @@ export default function DietScreen() {
                             reportDate +
                             "&user_id=" +
                             encodeURIComponent(r.user_id),
-                          r.name.replace(/[^a-z0-9]/gi, "_") +
+                          (r.name || "Client").replace(/[^a-z0-9]/gi, "_") +
                             "-" +
                             reportDate +
                             ".xlsx",
