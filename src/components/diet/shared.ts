@@ -36,42 +36,103 @@ export function monday() {
   return d.toISOString().slice(0, 10);
 }
 
-const DIET_KEY = "chatheal-diet-demo-v2";
+const DIET_KEY = "chatheal-diet-demo-v3";
+
+function estimateMacros(food: string) {
+  const s = (food || "").toLowerCase();
+  if (s.includes("pumpkin") || s.includes("pumkin")) return { calories: 45, protein: 1, fat: 0, carbs: 10, fiber: 2 };
+  if (s.includes("fenugreek") || s.includes("cumin 1tbs")) return { calories: 35, protein: 2, fat: 1, carbs: 5, fiber: 3 };
+  if (s.includes("seeds powder")) return { calories: 140, protein: 6, fat: 11, carbs: 5, fiber: 4 };
+  if (s.includes("egg") && s.includes("chia")) return { calories: 540, protein: 26, fat: 18, carbs: 64, fiber: 13 };
+  if (s.includes("chicken") && s.includes("millet")) return { calories: 610, protein: 36, fat: 14, carbs: 78, fiber: 12 };
+  if (s.includes("fish") && s.includes("millet")) return { calories: 580, protein: 34, fat: 12, carbs: 78, fiber: 12 };
+  if (s.includes("mutton") && s.includes("millet")) return { calories: 600, protein: 35, fat: 14, carbs: 78, fiber: 12 };
+  if ((s.includes("soya") || s.includes("soyachunks")) && s.includes("millet")) return { calories: 590, protein: 42, fat: 8, carbs: 82, fiber: 14 };
+  if (s.includes("dosai")) return { calories: 290, protein: 12, fat: 5, carbs: 48, fiber: 8 };
+  if (s.includes("black channa")) return { calories: 340, protein: 18, fat: 11, carbs: 42, fiber: 10 };
+  if (s.includes("adai")) return { calories: 345, protein: 15, fat: 9, carbs: 50, fiber: 9 };
+  if (s.includes("cutlet")) return { calories: 350, protein: 17, fat: 11, carbs: 44, fiber: 9 };
+  if (s.includes("rajma")) return { calories: 280, protein: 13, fat: 4, carbs: 46, fiber: 10 };
+  if (s.includes("amla water") || s.includes("liters")) return { calories: 30, protein: 1, fat: 0, carbs: 6, fiber: 2 };
+  return { calories: 220, protein: 9, fat: 6, carbs: 30, fiber: 5 };
+}
 
 function seedDietDb() {
   const wk = monday();
   const planId = "plan-gut-1";
+  const lunchProteins = [
+    "100gm chicken",
+    "100gm fish",
+    "100gm mutton liver",
+    "100gm soyachunks",
+    "100gm chicken",
+    "100gm soya chuks",
+    "100gm fish",
+  ];
+  const dinners = [
+    "pacha payaru dosai 1+ cucumber, carrot, tomato, onion salad",
+    "black channa 100gm salad(onion, cucumber, tomato, yellow capsicum) with paneer25gm dressing",
+    "mixed payaru adai +peanut chutney without oil",
+    "white channa cutlet 100gm with paneer",
+    "any payaru dosai 1+ cucumber, carrot, tomato, onion salad",
+    "rajma salad(onion, cucumber, tomato, red capsicum) 100gm",
+    "karuppu ulunthu adai with any chutny and salad",
+  ];
   const items: Item[] = days.flatMap((_, dIdx) => [
     {
       id: `i-${dIdx}-1`,
       day: dIdx,
-      meal: "Breakfast",
-      food: "Warm Oats with Chia & Almonds",
-      planned: "250 g",
+      meal: "Empty Stomach",
+      food: "White Pumkin Juice",
+      planned: "1 glass (250 ml)",
       source: "Coach Plan",
     },
     {
       id: `i-${dIdx}-2`,
       day: dIdx,
-      meal: "Lunch",
-      food: "Quinoa, Moong Dal & Steamed Greens Bowl",
-      planned: "350 g",
+      meal: "Early Morning",
+      food: "cumin 1tbs + fenugreek 1tbs (half liter)",
+      planned: "500 ml",
       source: "Coach Plan",
     },
     {
       id: `i-${dIdx}-3`,
       day: dIdx,
-      meal: "Evening Snack",
-      food: "Roasted Makhana & Herbal Tea",
-      planned: "45 g",
+      meal: "Morning or lunch",
+      food: "2 table spoon seeds powder",
+      planned: "2 tbsp",
       source: "Coach Plan",
     },
     {
       id: `i-${dIdx}-4`,
       day: dIdx,
+      meal: "Breakfast",
+      food: "2 whole egg boiled + curd 150 g, 1tbs(14 g) chia seeds(soak half an hour), apple 100 gm+ any payaru 50 gm boiled+Sweet potato boiled 50gm+shopped carror and cucumber 50 to 100 gm",
+      planned: "1 complete plate",
+      source: "Coach Plan",
+    },
+    {
+      id: `i-${dIdx}-5`,
+      day: dIdx,
+      meal: "Lunch",
+      food: `${lunchProteins[dIdx]}+ guava 150g+ poriyal+ keerai poriyal+ then take any kind of rice like sambar, rasam any thing with any one millet rice`,
+      planned: "1 balanced meal",
+      source: "Coach Plan",
+    },
+    {
+      id: `i-${dIdx}-6`,
+      day: dIdx,
       meal: "Dinner",
-      food: "Grilled Paneer / Tofu & Vegetable Soup",
-      planned: "300 g",
+      food: dinners[dIdx],
+      planned: "1 serving",
+      source: "Coach Plan",
+    },
+    {
+      id: `i-${dIdx}-7`,
+      day: dIdx,
+      meal: "Water",
+      food: "3 liters (1tsp cumin, 1tsp malli, 1tsp fennel(sombu)) , (1 liter amla water)",
+      planned: "4 liters total",
       source: "Coach Plan",
     },
   ]);
@@ -155,30 +216,15 @@ function seedDietDb() {
     },
     careChart: {
       version: 1,
-      rows: [
-        {
-          id: "r1",
-          food: "Sprouted Moong Chilla",
-          portion: "2 pieces",
+      rows: items
+        .filter((i) => i.day === (new Date(today() + "T00:00:00Z").getUTCDay() + 6) % 7)
+        .map((i) => ({
+          id: i.id,
+          food: i.food,
+          portion: i.planned || i.meal,
           servings: 1,
-          calories: 320,
-          protein: 18,
-          fat: 8,
-          carbs: 42,
-          fiber: 7,
-        },
-        {
-          id: "r2",
-          food: "Brown Rice & Dal Tadka",
-          portion: "1 bowl",
-          servings: 1,
-          calories: 480,
-          protein: 16,
-          fat: 12,
-          carbs: 74,
-          fiber: 9,
-        },
-      ],
+          ...estimateMacros(i.food),
+        })),
       targets: {
         calories: 2000,
         calories_min: 1700,
@@ -514,13 +560,81 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
     return { ok: true, report: rep };
   }
 
-  if (p === "/care/workspace") {
+  if (p === "/care/workspace" || p === "/care/report-rows") {
+    const plan = db.plans.find((pl: any) => pl.published) || db.plans[0] || null;
+    const dayIdx = (new Date(qDate + "T00:00:00Z").getUTCDay() + 6) % 7;
+    const dayItems: any[] = plan
+      ? (plan.items || []).filter((i: any) => Number(i.day) === dayIdx)
+      : [];
+    const rep = db.reports.find((r: any) => r.date === qDate) || null;
+    const dynamicRows: any[] = [];
+
+    if (rep && ((rep.entries && rep.entries.length) || (rep.extras && rep.extras.length))) {
+      for (const e of rep.entries || []) {
+        if (e.status === "skipped") continue;
+        const planned = dayItems.find((i: any) => i.id === e.id || i.id === e.item_id);
+        const foodName = e.replacement_food || planned?.food || e.food || "Meal";
+        const est = estimateMacros(foodName);
+        dynamicRows.push({
+          id: e.id || e.item_id || "e-" + dynamicRows.length,
+          food: foodName,
+          portion: e.quantity
+            ? `${e.quantity} ${e.unit || "g"}`
+            : planned?.planned || planned?.meal || "1 serving",
+          servings: 1,
+          calories: e.calories ?? est.calories,
+          protein: e.protein ?? est.protein,
+          fat: e.fat ?? est.fat,
+          carbs: e.carbs ?? est.carbs,
+          fiber: e.fiber ?? est.fiber,
+        });
+      }
+      for (let idx = 0; idx < (rep.extras || []).length; idx++) {
+        const ex = rep.extras[idx];
+        if (!ex.food) continue;
+        const est = estimateMacros(ex.food);
+        dynamicRows.push({
+          id: "ex-" + idx,
+          food: ex.food,
+          portion: ex.quantity ? `${ex.quantity} ${ex.unit || "g"}` : "Extra",
+          servings: 1,
+          calories: ex.calories ?? est.calories,
+          protein: ex.protein ?? est.protein,
+          fat: ex.fat ?? est.fat,
+          carbs: ex.carbs ?? est.carbs,
+          fiber: ex.fiber ?? est.fiber,
+        });
+      }
+    } else if (dayItems.length) {
+      for (const item of dayItems) {
+        const est = estimateMacros(item.food);
+        dynamicRows.push({
+          id: item.id,
+          food: item.food,
+          portion: item.planned || item.meal || "1 serving",
+          servings: 1,
+          calories: est.calories,
+          protein: est.protein,
+          fat: est.fat,
+          carbs: est.carbs,
+          fiber: est.fiber,
+        });
+      }
+    }
+
+    if (p === "/care/report-rows") {
+      return { rows: dynamicRows };
+    }
+
     return {
       profile: db.careProfile,
-      chart: db.careChart,
+      chart: {
+        ...db.careChart,
+        rows: dynamicRows.length ? dynamicRows : db.careChart?.rows || [],
+      },
       wellness: db.careWellness,
       files: db.careFiles,
-      history: [{ date: today(), published: true }],
+      history: [{ date: qDate, published: true }],
       plans: db.plans.map((pl: any) => ({
         id: pl.id,
         title: pl.title,
@@ -528,10 +642,6 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
       })),
       week_number: 1,
     };
-  }
-
-  if (p === "/care/report-rows") {
-    return { rows: db.careChart?.rows || [] };
   }
 
   if (p === "/care/wellness" && method === "PUT") {
