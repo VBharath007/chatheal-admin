@@ -36,7 +36,7 @@ export function monday() {
   return d.toISOString().slice(0, 10);
 }
 
-const DIET_KEY = "chatheal-diet-demo-v1";
+const DIET_KEY = "chatheal-diet-demo-v2";
 
 function seedDietDb() {
   const wk = monday();
