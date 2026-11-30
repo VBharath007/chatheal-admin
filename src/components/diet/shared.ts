@@ -530,6 +530,10 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
     };
   }
 
+  if (p === "/care/report-rows") {
+    return { rows: db.careChart?.rows || [] };
+  }
+
   if (p === "/care/wellness" && method === "PUT") {
     db.careWellness = { ...db.careWellness, ...body };
     saveDietDb(db);

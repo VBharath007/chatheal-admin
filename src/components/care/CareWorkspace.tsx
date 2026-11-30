@@ -570,7 +570,11 @@ export default function CareWorkspace({
                                   const result = await request(
                                     "/care/report-rows" + query,
                                   );
-                                  updateChart({ rows: result.rows });
+                                  updateChart({
+                                    rows: Array.isArray(result?.rows)
+                                      ? result.rows
+                                      : [],
+                                  });
                                 }, "Submitted meals copied. Fill missing nutrition, review and save.");
                               }}
                             >
@@ -578,7 +582,7 @@ export default function CareWorkspace({
                             </button>
                           </div>
                           <div className="care-foods">
-                            {chart.rows.map((r, index) => (
+                            {(chart.rows || []).map((r, index) => (
                               <article className="care-food" key={r.id}>
                                 <div className="care-food-top">
                                   <span className="care-badge">
