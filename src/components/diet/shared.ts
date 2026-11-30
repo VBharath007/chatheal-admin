@@ -566,17 +566,32 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
     const dayItems: any[] = plan
       ? (plan.items || []).filter((i: any) => Number(i.day) === dayIdx)
       : [];
-    const rep = db.reports.find((r: any) => r.date === qDate) || null;
-    const dynamicRows: any[] = [];
 
-    if (rep && ((rep.entries && rep.entries.length) || (rep.extras && rep.extras.length))) {
+    const planTotals = dayItems.reduce(
+      (acc, item) => {
+        const m = estimateMacros(item.food);
+        return {
+          calories: acc.calories + m.calories,
+          protein: acc.protein + m.protein,
+          fat: acc.fat + m.fat,
+          carbs: acc.carbs + m.carbs,
+          fiber: acc.fiber + m.fiber,
+        };
+      },
+      { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 },
+    );
+
+    const rep = db.reports.find((r: any) => r.date === qDate) || null;
+    const eatenRows: any[] = [];
+
+    if (rep) {
       for (const e of rep.entries || []) {
         if (e.status === "skipped") continue;
         const planned = dayItems.find((i: any) => i.id === e.id || i.id === e.item_id);
         const foodName = e.replacement_food || planned?.food || e.food || "Meal";
         const est = estimateMacros(foodName);
-        dynamicRows.push({
-          id: e.id || e.item_id || "e-" + dynamicRows.length,
+        eatenRows.push({
+          id: e.id || e.item_id || "e-" + eatenRows.length,
           food: foodName,
           portion: e.quantity
             ? `${e.quantity} ${e.unit || "g"}`
@@ -593,7 +608,7 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
         const ex = rep.extras[idx];
         if (!ex.food) continue;
         const est = estimateMacros(ex.food);
-        dynamicRows.push({
+        eatenRows.push({
           id: "ex-" + idx,
           food: ex.food,
           portion: ex.quantity ? `${ex.quantity} ${ex.unit || "g"}` : "Extra",
@@ -605,32 +620,33 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
           fiber: ex.fiber ?? est.fiber,
         });
       }
-    } else if (dayItems.length) {
-      for (const item of dayItems) {
-        const est = estimateMacros(item.food);
-        dynamicRows.push({
-          id: item.id,
-          food: item.food,
-          portion: item.planned || item.meal || "1 serving",
-          servings: 1,
-          calories: est.calories,
-          protein: est.protein,
-          fat: est.fat,
-          carbs: est.carbs,
-          fiber: est.fiber,
-        });
-      }
     }
 
     if (p === "/care/report-rows") {
-      return { rows: dynamicRows };
+      return { rows: eatenRows };
     }
 
+    const dynamicTargets = dayItems.length
+      ? {
+          ...db.careChart?.targets,
+          calories: planTotals.calories,
+          calories_min: null,
+          protein: planTotals.protein,
+          fat: planTotals.fat,
+          carbs: planTotals.carbs,
+          fiber: planTotals.fiber,
+        }
+      : db.careChart?.targets;
+
     return {
-      profile: db.careProfile,
+      profile: {
+        ...db.careProfile,
+        targets: dynamicTargets,
+      },
       chart: {
         ...db.careChart,
-        rows: dynamicRows.length ? dynamicRows : db.careChart?.rows || [],
+        targets: dynamicTargets,
+        rows: eatenRows,
       },
       wellness: db.careWellness,
       files: db.careFiles,
