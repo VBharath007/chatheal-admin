@@ -41,7 +41,7 @@ import {
   Bell,
   Share2,
 } from "lucide-react";
-import { api, demoUser } from "@/lib/api";
+import { api, apiBase, demoUser } from "@/lib/api";
 const imageHero = "/images/hero.jpg";
 const fmt = (s: string) =>
   new Date(s).toLocaleString("en-IN", {
@@ -160,7 +160,7 @@ export default function Portal({
   const [dietCategories, setDietCategories] = useState<{ id: string; name: string; member_count: number }[]>([]);
   useEffect(() => {
     if (!admin || demo || !user) return;
-    fetch((process.env.NEXT_PUBLIC_API_URL || "https://chatheal-backend-production.up.railway.app/api") + "/diet/categories", {
+    fetch(apiBase() + "/diet/categories", {
       credentials: "include",
       headers: { "X-Portal": "admin" },
     })

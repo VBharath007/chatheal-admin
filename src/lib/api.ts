@@ -95,6 +95,19 @@ export function demoUser(admin: boolean) {
       }
     : seed().users[0];
 }
+export function apiBase(): string {
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname.endsWith(".pages.dev")
+  ) {
+    return "/api";
+  }
+  return (
+    process.env.NEXT_PUBLIC_API_URL ||
+    "https://chatheal-backend-production.up.railway.app/api"
+  );
+}
+
 export async function api(
   path: string,
   method = "GET",
@@ -104,7 +117,7 @@ export async function api(
 ): Promise<any> {
   if (!demo) {
     const res = await fetch(
-      (process.env.NEXT_PUBLIC_API_URL || "https://chatheal-backend-production.up.railway.app/api") + path,
+      apiBase() + path,
       {
         method,
         signal: AbortSignal.timeout(25000),
