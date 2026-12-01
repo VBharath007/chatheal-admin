@@ -1079,32 +1079,6 @@ export default function CareWorkspace({
                   {!data.files.length && (
                     <p className="care-muted">No documents yet.</p>
                   )}
-                  <h4>Published weekly plans</h4>
-                  {!profile.joined && (
-                    <p className="care-muted">
-                      {admin
-                        ? "Set a joining date in Client setup to show W1, W2 and later weeks."
-                        : "Your coach can set your joining date to show week numbers."}
-                    </p>
-                  )}
-                  <div className="care-history">
-                    {data.plans.map((p) => (
-                      <article key={p.id}>
-                        <strong>
-                          {weekAt(profile.joined, p.week)
-                            ? `W${weekAt(profile.joined, p.week)} · `
-                            : ""}
-                          {p.title}
-                        </strong>
-                        <small>Week starting {p.week}</small>
-                      </article>
-                    ))}
-                  </div>
-                  {!data.plans.length && (
-                    <p className="care-muted">
-                      No published weekly plans assigned yet.
-                    </p>
-                  )}
                 </>
               )}
               {section === "setup" && (
