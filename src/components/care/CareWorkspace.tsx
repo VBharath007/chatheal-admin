@@ -117,7 +117,7 @@ function Summary({ chart }: { chart: Chart }) {
     <div className="care-summary" aria-label="Daily nutrition summary">
       {nutrients.map((k) => {
         const actual =
-          chart.rows.length && chart.rows.every((r) => r[k] != null)
+          chart.rows.length && chart.rows.some((r) => r[k] != null)
             ? chart.rows.reduce((sum, r) => sum + (r[k] ?? 0) * r.servings, 0)
             : null;
         const target = chart.targets[k];
