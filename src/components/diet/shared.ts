@@ -803,7 +803,7 @@ export async function request(
 ) {
   try {
     const r = await fetch(
-      (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api") +
+      (process.env.NEXT_PUBLIC_API_URL || "https://chatheal-backend-production.up.railway.app/api") +
         "/diet" +
         path,
       {
@@ -1049,7 +1049,7 @@ function buildStandaloneXlsx(path: string): Blob {
 export async function download(path: string, name: string) {
   try {
     const r = await fetch(
-      (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api") +
+      (process.env.NEXT_PUBLIC_API_URL || "https://chatheal-backend-production.up.railway.app/api") +
         "/diet" +
         path,
       {
