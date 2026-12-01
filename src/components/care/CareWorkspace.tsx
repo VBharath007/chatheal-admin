@@ -449,6 +449,7 @@ export default function CareWorkspace({
             <nav className="care-tabs" aria-label="Care sections">
               {[
                 ["daily", "Daily chart", CalendarDays],
+                ["wellness", "Daily check-in", Droplets],
                 ["documents", "Documents & weeks", FileText],
                 [
                   "setup",
@@ -850,113 +851,144 @@ export default function CareWorkspace({
                       </h4>
                       <p>
                         {admin
-                          ? "Record on the client’s behalf when needed."
+                          ? "Wellbeing check-in submitted by the client for this date."
                           : "A quick check-in for your coach. No Google account needed."}
                       </p>
                     </div>
                     <Activity size={24} />
                   </div>
-                  <div className="care-grid">
-                    <NumberField
-                      label="Daily hydration (L)"
-                      max={30}
-                      value={wellness.water}
-                      onChange={(n) => updateWellness({ water: n })}
-                    />
-                    <label>
-                      Sleep time
-                      <input
-                        type="time"
-                        value={wellness.sleep}
-                        onChange={(e) =>
-                          updateWellness({ sleep: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Wake-up time
-                      <input
-                        type="time"
-                        value={wellness.wake}
-                        onChange={(e) =>
-                          updateWellness({ wake: e.target.value })
-                        }
-                      />
-                    </label>
-                    <NumberField
-                      label="Night awakenings (count)"
-                      max={100}
-                      value={wellness.awakenings}
-                      onChange={(n) => updateWellness({ awakenings: n })}
-                    />
-                    <label>
-                      Fitness focus
-                      <input
-                        maxLength={300}
-                        value={wellness.fitness}
-                        placeholder="e.g. Walking, strength, yoga"
-                        onChange={(e) =>
-                          updateWellness({ fitness: e.target.value })
-                        }
-                      />
-                    </label>
-                    <NumberField
-                      label="Fitness duration (minutes)"
-                      max={1440}
-                      value={wellness.minutes}
-                      onChange={(n) => updateWellness({ minutes: n })}
-                    />
-                    {profile.fields.map((f) => (
-                      <label key={f.id}>
-                        {f.label}
-                        <input
-                          maxLength={1000}
-                          value={wellness.custom[f.id] || ""}
-                          onChange={(e) =>
-                            updateWellness({
-                              custom: {
-                                ...wellness.custom,
-                                [f.id]: e.target.value,
-                              },
-                            })
-                          }
+                  {admin ? (
+                    <div className="care-summary" aria-label="Client wellbeing check-in">
+                      <article>
+                        <span>Daily hydration</span>
+                        <strong>{wellness.water != null ? `${wellness.water} L` : "—"}</strong>
+                      </article>
+                      <article>
+                        <span>Sleep time</span>
+                        <strong>{wellness.sleep || "—"}</strong>
+                      </article>
+                      <article>
+                        <span>Wake-up time</span>
+                        <strong>{wellness.wake || "—"}</strong>
+                      </article>
+                      <article>
+                        <span>Night awakenings</span>
+                        <strong>{wellness.awakenings != null ? wellness.awakenings : "—"}</strong>
+                      </article>
+                      <article>
+                        <span>Fitness focus</span>
+                        <strong>{wellness.fitness || "—"}</strong>
+                      </article>
+                      <article>
+                        <span>Fitness duration</span>
+                        <strong>{wellness.minutes != null ? `${wellness.minutes} min` : "—"}</strong>
+                      </article>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="care-grid">
+                        <NumberField
+                          label="Daily hydration (L)"
+                          max={30}
+                          value={wellness.water}
+                          onChange={(n) => updateWellness({ water: n })}
                         />
-                      </label>
-                    ))}
-                  </div>
-                  <p className="care-muted">
-                    Water target: {format(chart.targets.water)} L. Leave
-                    unrecorded fields empty.
-                  </p>
-                  <button
-                    type="button"
-                    className="care-primary"
-                    disabled={date > today()}
-                    onClick={() =>
-                      void run(async () => {
-                        if (admin && dirtyParts.profile) await saveProfile();
-                        await request("/care/wellness" + query, "PUT", {
-                          ...wellness,
-                          custom: Object.fromEntries(
-                            Object.entries(wellness.custom).filter(([k]) =>
-                              profile.fields.some((f) => f.id === k),
-                            ),
-                          ),
-                        });
-                        setWellness((w) =>
-                          w ? { ...w, version: w.version + 1 } : w,
-                        );
-                        setDirtyParts((p) => ({ ...p, wellness: false }));
-                      }, "Daily check-in saved.")
-                    }
-                  >
-                    <Save size={16} />
-                    Save check-in
-                  </button>
-                  {date > today() && (
-                    <p className="care-muted">
-                      Check-ins open on the selected date.
-                    </p>
+                        <label>
+                          Sleep time
+                          <input
+                            type="time"
+                            value={wellness.sleep}
+                            onChange={(e) =>
+                              updateWellness({ sleep: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label>
+                          Wake-up time
+                          <input
+                            type="time"
+                            value={wellness.wake}
+                            onChange={(e) =>
+                              updateWellness({ wake: e.target.value })
+                            }
+                          />
+                        </label>
+                        <NumberField
+                          label="Night awakenings (count)"
+                          max={100}
+                          value={wellness.awakenings}
+                          onChange={(n) => updateWellness({ awakenings: n })}
+                        />
+                        <label>
+                          Fitness focus
+                          <input
+                            maxLength={300}
+                            value={wellness.fitness}
+                            placeholder="e.g. Walking, strength, yoga"
+                            onChange={(e) =>
+                              updateWellness({ fitness: e.target.value })
+                            }
+                          />
+                        </label>
+                        <NumberField
+                          label="Fitness duration (minutes)"
+                          max={1440}
+                          value={wellness.minutes}
+                          onChange={(n) => updateWellness({ minutes: n })}
+                        />
+                        {profile.fields.map((f) => (
+                          <label key={f.id}>
+                            {f.label}
+                            <input
+                              maxLength={1000}
+                              value={wellness.custom[f.id] || ""}
+                              onChange={(e) =>
+                                updateWellness({
+                                  custom: {
+                                    ...wellness.custom,
+                                    [f.id]: e.target.value,
+                                  },
+                                })
+                              }
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <p className="care-muted">
+                        Water target: {format(chart.targets.water)} L. Leave
+                        unrecorded fields empty.
+                      </p>
+                      <button
+                        type="button"
+                        className="care-primary"
+                        disabled={date > today()}
+                        onClick={() =>
+                          void run(async () => {
+                            if (admin && dirtyParts.profile) await saveProfile();
+                            await request("/care/wellness" + query, "PUT", {
+                              ...wellness,
+                              custom: Object.fromEntries(
+                                Object.entries(wellness.custom).filter(([k]) =>
+                                  profile.fields.some((f) => f.id === k),
+                                ),
+                              ),
+                            });
+                            setWellness((w) =>
+                              w ? { ...w, version: w.version + 1 } : w,
+                            );
+                            setDirtyParts((p) => ({ ...p, wellness: false }));
+                          }, "Daily check-in saved.")
+                        }
+                      >
+                        <Save size={16} />
+                        Save check-in
+                      </button>
+                      {date > today() && (
+                        <p className="care-muted">
+                          Check-ins open on the selected date.
+                        </p>
+                      )}
+                    </>
                   )}
                 </>
               )}
