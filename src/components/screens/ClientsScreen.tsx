@@ -588,17 +588,34 @@ export default function ClientsScreen() {
                             </div>
                           </td>
                           <td>
-                            {c.active ? (
-                              <span className="lux-status-pill-active">
-                                <span className="lux-status-dot-active" />
-                                <span>Active • Enrolled</span>
-                              </span>
-                            ) : (
-                              <span className="lux-status-pill-paused">
-                                <span className="lux-status-dot-paused" />
-                                <span>Paused Access</span>
-                              </span>
-                            )}
+                            <div style={{ display: "flex", flexDirection: "column", gap: "4px", alignItems: "flex-start" }}>
+                              {c.active ? (
+                                <span className="lux-status-pill-active">
+                                  <span className="lux-status-dot-active" />
+                                  <span>Active • Enrolled</span>
+                                </span>
+                              ) : (
+                                <span className="lux-status-pill-paused">
+                                  <span className="lux-status-dot-paused" />
+                                  <span>Paused Access</span>
+                                </span>
+                              )}
+                              {!!c.paid_package && (
+                                <span
+                                  style={{
+                                    fontSize: "11px",
+                                    fontWeight: 600,
+                                    color: "#065f46",
+                                    background: "#dcfce7",
+                                    padding: "2px 8px",
+                                    borderRadius: "999px",
+                                  }}
+                                >
+                                  Paid · {c.paid_package}
+                                  {c.paid_amount ? ` (₹${Number(c.paid_amount).toLocaleString("en-IN")})` : ""}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td style={{ textAlign: "right" }}>
                             <div
