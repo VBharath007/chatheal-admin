@@ -642,6 +642,11 @@ export default function Portal({
                       )
                     ) : section === "diet" ? (
                       <>Weekly plans. Daily connection.</>
+                    ) : section === "assessments" ? (
+                      <>
+                        <span className="lux-brand-green">Client</span>{" "}
+                        <span className="lux-brand-blue">assessments.</span>
+                      </>
                     ) : section === "settings" ? (
                       <>
                         <span className="lux-brand-green">A workspace</span>{" "}
@@ -654,6 +659,8 @@ export default function Portal({
                   <p>
                     {(
                       {
+                        assessments:
+                          "Review website wellness assessments, send return messages, and track paid clients.",
                         diet: "Publish category plans and review daily food reports.",
                         clients:
                           "Manage client profiles, adjust daily caloric targets, and review personalized care.",
