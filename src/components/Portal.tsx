@@ -52,7 +52,6 @@ const fmt = (s: string) =>
 const number = (n: number) => Math.round(n || 0).toLocaleString("en-IN");
 const userNav = [
   ["Overview", "/", LayoutDashboard],
-  ["Food diary", "/diary", Utensils],
   ["Discover", "/discover", BookOpen],
   ["Appointments", "/appointments", CalendarDays],
   ["Live sessions", "/sessions", Video],
