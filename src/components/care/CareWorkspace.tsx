@@ -449,7 +449,6 @@ export default function CareWorkspace({
             <nav className="care-tabs" aria-label="Care sections">
               {[
                 ["daily", "Daily chart", CalendarDays],
-                ["wellness", "Daily check-in", Droplets],
                 ["documents", "Documents & weeks", FileText],
                 [
                   "setup",
