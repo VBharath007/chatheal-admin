@@ -63,6 +63,13 @@ export default function ProgressScreen() {
   const [selectedDay, setSelectedDay] = useState<string>("");
   const [dietAnalytics, setDietAnalytics] = useState<{
     date: string;
+    targets?: {
+      calories: number;
+      protein: number;
+      carbs: number;
+      fat: number;
+      fiber: number;
+    } | null;
     today: {
       calories: number;
       protein: number;
@@ -117,15 +124,24 @@ export default function ProgressScreen() {
       "?date=" +
       encodeURIComponent(date || today()) +
       (admin && target ? "&user_id=" + encodeURIComponent(target) : "");
-    dietRequest("/analytics" + qs)
-      .then((res) => {
-        if (active) setDietAnalytics(res);
-      })
-      .catch(() => {
-        if (active) setDietAnalytics(null);
-      });
+    const load = () => {
+      dietRequest("/analytics" + qs)
+        .then((res) => {
+          if (active) setDietAnalytics(res);
+        })
+        .catch(() => {
+          if (active) setDietAnalytics(null);
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 10000);
+    window.addEventListener("focus", load);
+    window.addEventListener("chatheal-diet-updated", load);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", load);
+      window.removeEventListener("chatheal-diet-updated", load);
     };
   }, [demo, admin, target, date]);
 
@@ -566,7 +582,8 @@ export default function ProgressScreen() {
               fiberGrams={fiberGrams}
               totalKcal={activeCalories}
               avgDailyKcal={avgDailyCalories}
-              goalKcal={goal}
+              goalKcal={dietAnalytics?.targets?.calories || goal}
+              targets={dietAnalytics?.targets || null}
               timeframe={timeframe}
               selectedDay={selectedDay}
               onTimeframeChange={(t) => {
@@ -611,6 +628,7 @@ function MacroDonutChart({
   totalKcal,
   avgDailyKcal,
   goalKcal,
+  targets,
   timeframe,
   selectedDay,
   onTimeframeChange,
@@ -623,6 +641,13 @@ function MacroDonutChart({
   totalKcal: number;
   avgDailyKcal: number;
   goalKcal: number;
+  targets?: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fiber: number;
+  } | null;
   timeframe: "today" | "week";
   selectedDay?: string;
   onTimeframeChange: (t: "today" | "week") => void;
@@ -651,10 +676,16 @@ function MacroDonutChart({
 
   const isWeek = timeframe === "week";
   const multiplier = isWeek ? 7 : 1;
-  const proteinTarget = Math.round(((goalKcal * 0.25) / 4) * multiplier);
-  const carbsTarget = Math.round(((goalKcal * 0.5) / 4) * multiplier);
-  const fatTarget = Math.round(((goalKcal * 0.25) / 9) * multiplier);
-  const fiberTarget = 28 * multiplier;
+  const proteinTarget = Math.round(
+    (targets?.protein ?? (goalKcal * 0.25) / 4) * multiplier,
+  );
+  const carbsTarget = Math.round(
+    (targets?.carbs ?? (goalKcal * 0.5) / 4) * multiplier,
+  );
+  const fatTarget = Math.round(
+    (targets?.fat ?? (goalKcal * 0.25) / 9) * multiplier,
+  );
+  const fiberTarget = Math.round((targets?.fiber ?? 28) * multiplier);
   const fiberPct = Math.min(100, Math.round((fiberGrams / (fiberTarget || 1)) * 100));
 
   return (
