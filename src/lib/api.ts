@@ -160,6 +160,9 @@ export async function api(
         body,
       );
     }
+    if (method === "DELETE") {
+      db.users = db.users.filter((u: RecordData) => u.id !== id);
+    }
     result = db.users;
   } else if (type === "content") {
     if (method === "POST") db.content.push({ ...body, id: newId() });
