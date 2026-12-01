@@ -968,89 +968,50 @@ export default function CareWorkspace({
                       <h4>Documents &amp; weekly history</h4>
                       <p>
                         {admin
-                          ? "Reference notes and lab reports stay private. Share only the weekly plan you choose."
+                          ? "Client-uploaded lab reports, submitted documents, and weekly history."
                           : "Download weekly documents and upload lab reports for your coach."}
                       </p>
                     </div>
                     <FileText size={24} />
                   </div>
-                  <div className="care-grid">
-                    {admin && (
-                      <label>
-                        Document type
-                        <select
-                          value={kind}
-                          onChange={(e) => {
-                            setKind(e.target.value);
-                            setShare(false);
-                          }}
+                  {!admin && (
+                    <>
+                      <div className="care-grid">
+                        <label>
+                          Document title
+                          <input
+                            value={fileTitle}
+                            maxLength={300}
+                            onChange={(e) => setFileTitle(e.target.value)}
+                            placeholder="e.g. Week 2 nourishment plan"
+                          />
+                        </label>
+                        <label>
+                          Choose document · up to 4 MB
+                          <input
+                            key={uploadKey}
+                            type="file"
+                            accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"
+                            onChange={(e) => setFile(e.target.files?.[0] || null)}
+                          />
+                        </label>
+                      </div>
+                      <div className="care-actions">
+                        <button
+                          type="button"
+                          className="care-primary"
+                          disabled={!file}
+                          onClick={() => void run(upload, "Document uploaded.")}
                         >
-                          <option value="reference">
-                            Private reference (Word / notes)
-                          </option>
-                          <option value="lab">Private lab report</option>
-                          <option value="weekly">Weekly plan document</option>
-                        </select>
-                      </label>
-                    )}
-                    <label>
-                      Document title
-                      <input
-                        value={fileTitle}
-                        maxLength={300}
-                        onChange={(e) => setFileTitle(e.target.value)}
-                        placeholder="e.g. Week 2 nourishment plan"
-                      />
-                    </label>
-                    {admin && kind === "weekly" && (
-                      <label>
-                        Week number
-                        <input
-                          type="number"
-                          min={1}
-                          max={1000}
-                          value={fileWeek}
-                          onChange={(e) => setFileWeek(Number(e.target.value))}
-                        />
-                      </label>
-                    )}
-                    <label>
-                      Choose document · up to 4 MB
-                      <input
-                        key={uploadKey}
-                        type="file"
-                        accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"
-                        onChange={(e) => setFile(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  </div>
-                  {admin && kind === "weekly" && (
-                    <label className="care-check">
-                      <input
-                        type="checkbox"
-                        checked={share}
-                        onChange={(e) => setShare(e.target.checked)}
-                      />
-                      Make this weekly plan visible to this client
-                    </label>
+                          <Plus size={16} />
+                          Upload document
+                        </button>
+                        <span className="care-muted">
+                          PDF, Word, Excel, JPG or PNG
+                        </span>
+                      </div>
+                    </>
                   )}
-                  <div className="care-actions">
-                    <button
-                      type="button"
-                      className="care-primary"
-                      disabled={!file}
-                      onClick={() => void run(upload, "Document uploaded.")}
-                    >
-                      <Plus size={16} />
-                      Upload{" "}
-                      {admin && kind === "weekly" && share
-                        ? "& share plan"
-                        : "document"}
-                    </button>
-                    <span className="care-muted">
-                      PDF, Word, Excel, JPG or PNG
-                    </span>
-                  </div>
                   <div className="care-documents">
                     {data.files.map((f) => (
                       <article key={f.id}>
