@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   Clock,
   Heart,
   LayoutDashboard,
@@ -41,6 +42,7 @@ const userNav = [
 const adminNav = [
   ["Overview", "/", LayoutDashboard],
   ["Clients", "/clients", Users],
+  ["Assessments", "/assessments", ClipboardCheck],
   ["Diet studio", "/diet", Utensils],
   ["Content library", "/discover", BookOpen],
   ["Package studio", "/packages", Sparkles],

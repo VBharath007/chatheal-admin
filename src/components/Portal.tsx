@@ -15,6 +15,7 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
+  ClipboardCheck,
   Compass,
   Flame,
   Heart,
@@ -60,6 +61,7 @@ const userNav = [
 const adminNav = [
   ["Overview", "/", LayoutDashboard],
   ["Clients", "/clients", Users],
+  ["Assessments", "/assessments", ClipboardCheck],
   ["Diet studio", "/diet", Utensils],
   ["Content library", "/discover", BookOpen],
   ["Package studio", "/packages", Sparkles],
