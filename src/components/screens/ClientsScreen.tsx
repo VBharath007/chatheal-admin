@@ -14,6 +14,7 @@ import {
   X,
   Clock,
   Sparkles,
+  Trash2,
   MessageCircle,
   FileDown,
   Printer,
@@ -275,6 +276,7 @@ export default function ClientsScreen() {
     setSearch,
     open,
     call,
+    mutate,
   } = usePortal();
 
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused">(
@@ -659,6 +661,24 @@ export default function ClientsScreen() {
                                 onClick={() => open("clientEdit", c)}
                               >
                                 <Pencil size={15} />
+                              </button>
+
+                              <button
+                                className="lux-btn-edit-icon"
+                                style={{ color: "#dc2626" }}
+                                aria-label={"Delete client " + c.name}
+                                title="Delete Client"
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `Delete client "${c.name}" (${c.email})? This removes their account and health logs.`,
+                                    )
+                                  ) {
+                                    void mutate("/clients/" + c.id, "DELETE");
+                                  }
+                                }}
+                              >
+                                <Trash2 size={15} />
                               </button>
                             </div>
                           </td>
