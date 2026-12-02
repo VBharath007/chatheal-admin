@@ -1,0 +1,276 @@
+/* Nacre-inspired ChatHeal Horizon Page Loader */
+
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  background: linear-gradient(155deg, #fbfcf8 0%, #f3f7f2 52%, #ebf3ee 100%);
+  color: #133c2e;
+  isolation: isolate;
+}
+
+.root[data-mode="fixed"] {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  min-height: 100dvh;
+}
+
+.root[data-mode="contained"] {
+  flex: 1;
+  border-radius: inherit;
+}
+
+:global([data-theme="dark"]) .root {
+  background: linear-gradient(155deg, #07100d 0%, #0b1713 52%, #0e1e18 100%);
+  color: #e6f2ec;
+}
+
+.atmosphere {
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 46% 36% at 50% 46%,
+      color-mix(in srgb, var(--horizon-accent, #107a5f) 16%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 62% 48% at 50% 56%,
+      rgba(16, 122, 95, 0.08) 0%,
+      transparent 74%
+    );
+  animation: horizonAmbient var(--horizon-ambient-duration, 4400ms) ease-in-out infinite;
+}
+
+:global([data-theme="dark"]) .atmosphere {
+  background:
+    radial-gradient(
+      ellipse 48% 38% at 50% 46%,
+      color-mix(in srgb, var(--horizon-accent, #34d399) 18%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 65% 50% at 50% 56%,
+      rgba(16, 122, 95, 0.14) 0%,
+      transparent 76%
+    );
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  width: min(380px, 88vw);
+  padding: 24px 20px;
+}
+
+.logoWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.45) 70%,
+    transparent 100%
+  );
+  animation: horizonLogoFloat 3600ms ease-in-out infinite;
+}
+
+:global([data-theme="dark"]) .logoWrap {
+  background: rgba(255, 255, 255, 0.94);
+  padding: 14px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.logo {
+  display: block;
+  width: auto;
+  height: 92px;
+  max-width: 240px;
+  object-fit: contain;
+  user-select: none;
+}
+
+.eyebrow {
+  margin-top: 2px;
+  font-family: var(--font-sans, "Plus Jakarta Sans", system-ui, sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #4f6f62;
+}
+
+:global([data-theme="dark"]) .eyebrow {
+  color: #9ec3b5;
+}
+
+.horizon {
+  position: relative;
+  display: block;
+  width: min(260px, 68vw);
+  height: 2px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(19, 60, 46, 0.12) 20%,
+    rgba(19, 60, 46, 0.22) 50%,
+    rgba(19, 60, 46, 0.12) 80%,
+    transparent 100%
+  );
+  overflow: visible;
+}
+
+:global([data-theme="dark"]) .horizon {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(167, 243, 208, 0.14) 20%,
+    rgba(167, 243, 208, 0.28) 50%,
+    rgba(167, 243, 208, 0.14) 80%,
+    transparent 100%
+  );
+}
+
+.light {
+  position: absolute;
+  inset: -1px 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--horizon-accent, #107a5f) 42%, #107a5f) 50%,
+    transparent 100%
+  );
+  background-size: 46% 100%;
+  background-repeat: no-repeat;
+  animation: horizonLightSweep var(--horizon-duration, 2200ms) cubic-bezier(0.42, 0, 0.2, 1) infinite;
+}
+
+.pearl {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle at 35% 32%,
+    #ffffff 0%,
+    #f6f2e9 46%,
+    #107a5f 100%
+  );
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.72),
+    0 0 14px color-mix(in srgb, var(--horizon-accent, #107a5f) 65%, #107a5f);
+  animation: horizonPearlGlide var(--horizon-duration, 2200ms) cubic-bezier(0.42, 0, 0.2, 1) infinite;
+}
+
+.label {
+  margin-top: 2px;
+  font-family: var(--font-sans, "Plus Jakarta Sans", system-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: 0.015em;
+  color: #365749;
+}
+
+:global([data-theme="dark"]) .label {
+  color: #cde3da;
+}
+
+@keyframes horizonLightSweep {
+  0% {
+    background-position: -65% 0;
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    background-position: 165% 0;
+    opacity: 0.2;
+  }
+}
+
+@keyframes horizonPearlGlide {
+  0% {
+    left: 6%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    left: 94%;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+}
+
+@keyframes horizonAmbient {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes horizonLogoFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 600px) {
+  .logo {
+    height: 78px;
+    max-width: 205px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere,
+  .logoWrap,
+  .light,
+  .pearl {
+    animation: none;
+  }
+  .pearl {
+    left: 50%;
+    opacity: 1;
+  }
+}

@@ -4,6 +4,7 @@ import "./luxury.css";
 import "./chatheal-theme.css";
 import "./theme-tokens.css";
 import "./studio.css";
+import PageReloadLoader from "@/components/PageReloadLoader";
 
 export const metadata: Metadata = {
   title: "ChatHeal | Coach Workspace",
@@ -34,7 +35,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <PageReloadLoader />
+        {children}
+      </body>
     </html>
   );
 }

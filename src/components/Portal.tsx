@@ -5,6 +5,7 @@ import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
 import AuthScreen from "./AuthScreen";
 import { Field, Modal } from "./ui";
+import HorizonPageLoader from "./HorizonPageLoader";
 
 import {
   Activity,
@@ -243,12 +244,10 @@ export default function Portal({
   };
   if (!ready)
     return (
-      <div className="loading-screen">
-        <Leaf size={32} className="text-emerald-600 animate-spin" />
-        <p style={{ fontWeight: 600, color: "var(--primary)" }}>
-          Opening your practice…
-        </p>
-      </div>
+      <HorizonPageLoader
+        eyebrow="ChatHeal · Coach Workspace"
+        label="Opening your practice…"
+      />
     );
   if (!user)
     return <AuthScreen admin={admin} setUser={setUser} setDemo={setDemo} sessionKey={key} />;
