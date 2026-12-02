@@ -20,8 +20,9 @@ import {
   Check,
   ExternalLink,
   Users,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { usePortal } from "../portal-context";
 import { Empty, WhatsAppIcon } from "../ui";
@@ -48,6 +49,25 @@ export default function SessionsScreen() {
     open,
   } = usePortal();
   const [copiedId, setCopiedId] = useState<string>("");
+  const [joinNotice, setJoinNotice] = useState<{
+    session: any;
+    message: string;
+  } | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!joinNotice) return;
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setJoinNotice(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [joinNotice]);
 
   return (
     <>
@@ -227,7 +247,11 @@ export default function SessionsScreen() {
                         open("join", s);
                       }
                     } catch (e) {
-                      setError((e as Error).message);
+                      setError("");
+                      setJoinNotice({
+                        session: s,
+                        message: (e as Error).message,
+                      });
                     }
                   }}
                 >
@@ -250,6 +274,142 @@ export default function SessionsScreen() {
               icon={<Video size={28} />}
             />
           )}
+
+          {joinNotice && (() => {
+            const s = joinNotice.session;
+            const startsMs = s?.starts_at ? Date.parse(s.starts_at) : 0;
+            const opensAtMs = startsMs ? startsMs - 10 * 60000 : 0;
+            const remainingMs = opensAtMs ? opensAtMs - nowMs : 0;
+            const totalSec = Math.max(0, Math.floor(remainingMs / 1000));
+            const hrs = Math.floor(totalSec / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            const countdown = hrs > 0 ? `${hrs}h ${mins}m ${secs}s` : `${mins}m ${secs}s`;
+
+            return (
+              <div
+                onClick={() => setJoinNotice(null)}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 1200,
+                  background: "rgba(11, 29, 23, 0.58)",
+                  backdropFilter: "blur(8px)",
+                  display: "grid",
+                  placeItems: "center",
+                  padding: "16px",
+                }}
+              >
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  onClick={(ev) => ev.stopPropagation()}
+                  style={{
+                    width: "100%",
+                    maxWidth: "430px",
+                    borderRadius: "24px",
+                    background: "#ffffff",
+                    border: "1px solid #d5e6dc",
+                    boxShadow: "0 28px 60px -12px rgba(6, 46, 34, 0.35)",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div
+                    style={{
+                      background: "linear-gradient(135deg, #0b3b2c 0%, #0d7261 100%)",
+                      padding: "18px 20px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      color: "#ffffff",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <Clock size={18} />
+                      <div>
+                        <div style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.08em", color: "#a7f3d0" }}>
+                          LIVE ROOM ACCESS
+                        </div>
+                        <div style={{ fontSize: "16px", fontWeight: 800 }}>{s?.title || "Live Session"}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close popup"
+                      onClick={() => setJoinNotice(null)}
+                      style={{
+                        width: "34px",
+                        height: "34px",
+                        borderRadius: "999px",
+                        border: "1px solid rgba(255,255,255,0.3)",
+                        background: "rgba(255,255,255,0.14)",
+                        color: "#ffffff",
+                        display: "grid",
+                        placeItems: "center",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div style={{ padding: "20px 22px 22px" }}>
+                    <div
+                      style={{
+                        background: "#fffbeb",
+                        border: "1px solid #fde68a",
+                        color: "#92400e",
+                        borderRadius: "14px",
+                        padding: "12px 14px",
+                        fontSize: "13.5px",
+                        fontWeight: 700,
+                        marginBottom: "14px",
+                      }}
+                    >
+                      {joinNotice.message}
+                    </div>
+                    {s?.starts_at && (
+                      <div
+                        style={{
+                          background: "#f4faf6",
+                          border: "1px solid #dcece2",
+                          borderRadius: "14px",
+                          padding: "12px 14px",
+                          display: "grid",
+                          gap: "7px",
+                          fontSize: "12.5px",
+                          marginBottom: "16px",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span style={{ color: "#5c746e" }}>Scheduled</span>
+                          <strong>{fmt(s.starts_at)}</strong>
+                        </div>
+                        {opensAtMs > 0 && (
+                          <div style={{ display: "flex", justifyContent: "space-between" }}>
+                            <span style={{ color: "#5c746e" }}>Room Opens</span>
+                            <strong style={{ color: "#0d7261" }}>{fmt(new Date(opensAtMs).toISOString())}</strong>
+                          </div>
+                        )}
+                        {remainingMs > 0 && (
+                          <div style={{ display: "flex", justifyContent: "space-between" }}>
+                            <span style={{ color: "#5c746e" }}>Opens In</span>
+                            <strong style={{ color: "#065f46" }}>{countdown}</strong>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn primary wide"
+                      onClick={() => setJoinNotice(null)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </>
