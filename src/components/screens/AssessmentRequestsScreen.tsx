@@ -28,6 +28,8 @@ type PublicAssessment = {
     healthConditions?: string[];
     otherCondition?: string;
     wellnessGoals?: string[];
+    recommendedPlan?: string;
+    recommendationReason?: string;
   };
   status: "submitted" | "reviewed" | "paid";
   owner_message: string;
@@ -329,6 +331,12 @@ export default function AssessmentRequestsScreen() {
                       ? item.data.wellnessGoals.join(", ")
                       : "—"}
                   </div>
+                  {item.data?.recommendedPlan && (
+                    <div style={{ gridColumn: "1 / -1", color: "#065f46" }}>
+                      <strong>Recommended Plan:</strong> {item.data.recommendedPlan}
+                      {item.data.recommendationReason ? ` — ${item.data.recommendationReason}` : ""}
+                    </div>
+                  )}
                 </div>
 
                 {isPaid && (

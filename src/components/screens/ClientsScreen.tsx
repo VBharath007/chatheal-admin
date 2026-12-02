@@ -125,7 +125,8 @@ function buildAssessmentSections(client: any) {
       id: "goals",
       title: "12-13. Diet Chart, Additional Info & Declaration",
       fields: [
-        ["Plan Required & Duration", [a.planRequired || "Diet Chart Only", a.planDuration].filter(Boolean).join(" • ") || "—"],
+        ["Recommended Plan", a.recommendedPlan || "—"],
+        ["Plan Required & Duration", [a.planRequired || a.recommendedPlan || "Diet Chart Only", a.planDuration].filter(Boolean).join(" • ") || "—"],
         ["Main Goal / Requirement", a.mainGoal || goals || "—"],
         ["Caloric Target", `${number(client?.goal || 2000)} kcal / day`],
         ["Additional Information", a.additionalInfo || "—"],
