@@ -45,97 +45,192 @@ const escHtml = (v: string) =>
 
 function buildAssessmentSections(client: any) {
   const a = client?.assessment || {};
+  const hasVal = (v: unknown) =>
+    Array.isArray(v) ? v.length > 0 : String(v ?? "").trim().length > 0;
+  const str = (v: unknown) => String(v ?? "").trim();
+  const joinChoice = (c: unknown, d?: unknown) =>
+    str(c) && str(d) ? `${str(c)} — ${str(d)}` : str(c) || str(d);
+  const fld = (label: string, val: string): [string, string] | null =>
+    hasVal(val) ? [label, val.trim()] : null;
+  const compact = (arr: ([string, string] | null)[]): [string, string][] =>
+    arr.filter((x): x is [string, string] => Boolean(x));
+
   const w = parseFloat(a.weightKg || "0");
   const h = parseFloat(a.heightCm || "0");
-  const bmi = w > 0 && h > 0 ? (w / Math.pow(h / 100, 2)).toFixed(1) : "—";
+  const bmi = w > 0 && h > 0 ? (w / Math.pow(h / 100, 2)).toFixed(1) : "";
   const conditions = Array.isArray(a.healthConditions)
     ? a.healthConditions.join(", ")
-    : a.otherHealthConcerns || a.otherCondition || "None reported";
+    : "";
   const goals = Array.isArray(a.wellnessGoals)
     ? a.wellnessGoals.join(", ")
-    : a.mainGoal || "General Wellness";
+    : "";
+  const nonVeg = Array.isArray(a.nonVegFoods) && a.nonVegFoods.length
+    ? a.nonVegFoods
+        .map((f: string) =>
+          f === "Other" && a.nonVegOtherDetails ? `Other (${a.nonVegOtherDetails})` : f,
+        )
+        .join(", ")
+    : "";
+  const avoidDays = Array.isArray(a.avoidNonVegDays) && a.avoidNonVegDays.length
+    ? a.avoidNonVegDays.join(", ")
+    : "";
 
   const sections: { id: string; title: string; fields: [string, string][] }[] = [
     {
-      id: "vitals",
-      title: "1-2. Personal Details & Current Body Measurements",
-      fields: [
-        ["Name", a.fullName || client?.name || "—"],
-        ["Email", client?.email || "—"],
-        ["Age / DOB / Blood Group", [a.age ? `${a.age} yrs` : "", a.dob, a.bloodGroup].filter(Boolean).join(" • ") || "—"],
-        ["Contact Number", a.contactNumber || "—"],
-        ["Weight / Height / BMI", `${a.weightKg || "—"} kg • ${a.heightDisplay || (a.heightCm ? `${a.heightCm} cm` : "—")} • BMI ${bmi}`],
-        ["Waist / Hip / Chest", [a.waistCm && `Waist ${a.waistCm} cm`, a.hipCm && `Hip ${a.hipCm} cm`, a.chestCm && `Chest ${a.chestCm} cm`].filter(Boolean).join(" • ") || "—"],
-        ["Arm / Thigh", [a.armCm && `Arm ${a.armCm} cm`, a.thighCm && `Thigh ${a.thighCm} cm`].filter(Boolean).join(" • ") || "—"],
-      ],
+      id: "personal",
+      title: "1. PERSONAL DETAILS",
+      fields: compact([
+        fld("Name", str(a.fullName) || str(client?.name)),
+        fld("Age", hasVal(a.age) ? `${str(a.age)} yrs` : ""),
+        fld("Date of Birth", str(a.dob)),
+        fld("Gender", str(a.gender)),
+        fld("Blood Group", str(a.bloodGroup)),
+        fld("Contact Number", str(a.contactNumber)),
+        fld("Email", str(a.email) || str(client?.email)),
+      ]),
+    },
+    {
+      id: "body",
+      title: "2. CURRENT BODY MEASUREMENTS",
+      fields: compact([
+        fld("Weight (kg)", hasVal(a.weightKg) ? `${str(a.weightKg)} kg` : ""),
+        fld("Height (cm)", str(a.heightDisplay) || (hasVal(a.heightCm) ? `${str(a.heightCm)} cm` : "")),
+        fld("BMI", bmi),
+        fld("Waist (cm)", hasVal(a.waistCm) ? `${str(a.waistCm)} cm` : ""),
+        fld("Hip (cm)", hasVal(a.hipCm) ? `${str(a.hipCm)} cm` : ""),
+        fld("Chest (cm)", hasVal(a.chestCm) ? `${str(a.chestCm)} cm` : ""),
+        fld("Arm (cm)", hasVal(a.armCm) ? `${str(a.armCm)} cm` : ""),
+        fld("Thigh (cm)", hasVal(a.thighCm) ? `${str(a.thighCm)} cm` : ""),
+      ]),
+    },
+    {
+      id: "work",
+      title: "3. EDUCATION & WORK",
+      fields: compact([
+        fld("Education / Qualification", str(a.qualification)),
+        fld("Occupation", str(a.occupation)),
+        fld("Work Type", str(a.workType)),
+        fld("Working Hours / Day", str(a.workingHours)),
+      ]),
     },
     {
       id: "sleep",
-      title: "3-4. Education, Work & Sleep",
-      fields: [
-        ["Education / Occupation", [a.qualification, a.occupation].filter(Boolean).join(" • ") || "—"],
-        ["Work Type & Hours", [a.workType, a.workingHours].filter(Boolean).join(" • ") || "—"],
-        ["Sleep / Wake / Total", [a.sleepTime, a.wakeTime, a.totalSleepHours && `${a.totalSleepHours} hrs`].filter(Boolean).join(" • ") || "—"],
-        ["Fall Asleep Immediately", [a.fallAsleepImmediately, a.fallAsleepDuration].filter(Boolean).join(" • ") || "—"],
-        ["Wake During Night", a.wakeDuringNight || "—"],
-        ["Refreshed After Waking", a.refreshedAfterWaking || "—"],
-      ],
+      title: "4. SLEEP",
+      fields: compact([
+        fld("Sleeping Time", str(a.sleepTime)),
+        fld("Wake-up Time", str(a.wakeTime)),
+        fld("Total Sleep Hours", str(a.totalSleepHours)),
+        fld("Fall Asleep Immediately?", joinChoice(a.fallAsleepImmediately, a.fallAsleepDuration)),
+        fld("Wake Up During Night?", str(a.wakeDuringNight)),
+        fld("Refreshed After Waking?", str(a.refreshedAfterWaking)),
+      ]),
     },
     {
-      id: "clinical",
-      title: "5-6. Health & Meditation",
-      fields: [
-        ["Medicines / Supplements", [a.takingMedicines, a.medicinesDetails].filter(Boolean).join(" • ") || "No"],
-        ["Constipation", a.constipation || "—"],
-        ["Irregular Periods", a.irregularPeriods || "—"],
-        ["Previous Surgeries", [a.surgeries, a.surgeriesDetails].filter(Boolean).join(" • ") || "No"],
-        ["Joint / Body Pain", [a.jointOrBodyPain, a.painDetails].filter(Boolean).join(" • ") || "No"],
-        ["Other Health Concerns", [a.otherHealthConcerns, conditions].filter(Boolean).join(" • ") || "None"],
-        ["Meditation", [a.meditation, a.meditationFrequency].filter(Boolean).join(" • ") || "No"],
-      ],
+      id: "health",
+      title: "5. HEALTH",
+      fields: compact([
+        fld("Medicines / Supplements", joinChoice(a.takingMedicines, a.medicinesDetails)),
+        fld("Constipation Problem?", str(a.constipation)),
+        fld("Irregular Periods?", str(a.irregularPeriods)),
+        fld("Previous Surgeries", joinChoice(a.surgeries, a.surgeriesDetails)),
+        fld("Joint / Body Pain", joinChoice(a.jointOrBodyPain, a.painDetails)),
+        fld("Health Conditions", conditions),
+        fld("Other Health Concerns", str(a.otherHealthConcerns) || str(a.otherCondition)),
+      ]),
     },
     {
-      id: "fitness",
-      title: "7 & 11. Exercise, Physical Activity & Substances",
-      fields: [
-        ["Exercise?", a.exercise || "—"],
-        ["Gym", [a.gym, a.gymDays].filter(Boolean).join(" • ") || "—"],
-        ["Walking", [a.walking, a.walkingDuration].filter(Boolean).join(" • ") || "—"],
-        ["Cardio", [a.cardio, a.cardioType].filter(Boolean).join(" • ") || "—"],
-        ["Yoga", [a.yoga, a.yogaDays].filter(Boolean).join(" • ") || "—"],
-        ["Other Sports / Activity", a.otherSports || "—"],
-        ["Alcohol / Tobacco / Substances", [a.alcohol && `Alcohol: ${a.alcohol}`, a.tobacco && `Tobacco: ${a.tobacco}`, a.otherSubstances && `Substances: ${a.otherSubstances}`].filter(Boolean).join(" • ") || "No"],
-      ],
+      id: "meditation",
+      title: "6. MEDITATION",
+      fields: compact([
+        fld("Practice Meditation?", joinChoice(a.meditation, a.meditationFrequency)),
+      ]),
     },
     {
-      id: "nutrition",
-      title: "8-10. Food, Tea/Coffee & Meal Timing",
-      fields: [
-        ["Food Allergies", [a.foodAllergies, a.allergiesDetails].filter(Boolean).join(" • ") || "No"],
-        ["Diet Preference", [a.dietType, a.dietOtherDetails].filter(Boolean).join(" • ") || "—"],
-        ["Vegan / Tofu / Plant Protein", [a.veganDuration && `Vegan: ${a.veganDuration}`, a.consumeTofu && `Tofu: ${a.consumeTofu}`, a.consumePlantProtein && `Plant Protein: ${a.consumePlantProtein}${a.plantProteinDetails ? ` (${a.plantProteinDetails})` : ""}`].filter(Boolean).join(" • ") || "—"],
-        ["Non-Veg & Avoid Days", [Array.isArray(a.nonVegFoods) && a.nonVegFoods.length ? a.nonVegFoods.map((f: string) => (f === "Other" && a.nonVegOtherDetails ? `Other (${a.nonVegOtherDetails})` : f)).join(", ") : "", a.avoidNonVegSpecificDays === "Yes" && Array.isArray(a.avoidNonVegDays) && a.avoidNonVegDays.length ? `Avoid: ${a.avoidNonVegDays.join(", ")}` : a.avoidNonVegSpecificDays].filter(Boolean).join(" • ") || "—"],
-        ["Foods Avoided / Disliked", a.dislikedFoods || "None"],
-        ["Tea / Coffee / Sugar", [a.drinkTea && `Tea: ${a.drinkTea}${a.teaCups ? ` (${a.teaCups})` : ""}`, a.drinkCoffee && `Coffee: ${a.drinkCoffee}${a.coffeeCups ? ` (${a.coffeeCups})` : ""}`, a.addSugar && `Sugar: ${a.addSugar}${a.sugarAmount ? ` (${a.sugarAmount})` : ""}`].filter(Boolean).join(" • ") || "—"],
-        ["Usual Meal Timings & Snacks", [a.usualBreakfastTime && `B: ${a.usualBreakfastTime}`, a.usualLunchTime && `L: ${a.usualLunchTime}`, a.usualDinnerTime && `D: ${a.usualDinnerTime}`, a.snacksBetweenMeals && `Snacks: ${a.snacksBetweenMeals}${a.snackTime ? ` (${a.snackTime})` : ""}`].filter(Boolean).join(" • ") || "—"],
-        ["Convenient Timings & Difficulty", [a.convenientBreakfastTime && `B: ${a.convenientBreakfastTime}`, a.convenientLunchTime && `L: ${a.convenientLunchTime}`, a.convenientDinnerTime && `D: ${a.convenientDinnerTime}`, a.difficultyFixedTiming && `Difficulty: ${a.difficultyFixedTiming}${a.difficultyTimingDetails ? ` (${a.difficultyTimingDetails})` : ""}`].filter(Boolean).join(" • ") || "—"],
-      ],
+      id: "exercise",
+      title: "7. EXERCISE & PHYSICAL ACTIVITY",
+      fields: compact([
+        fld("Exercise?", str(a.exercise)),
+        fld("Gym", joinChoice(a.gym, a.gymDays)),
+        fld("Walking", joinChoice(a.walking, a.walkingDuration)),
+        fld("Cardio", joinChoice(a.cardio, a.cardioType)),
+        fld("Yoga", joinChoice(a.yoga, a.yogaDays)),
+        fld("Other Physical Activity / Sports", str(a.otherSports)),
+      ]),
     },
     {
-      id: "goals",
-      title: "12-13. Diet Chart, Additional Info & Declaration",
-      fields: [
-        ["Recommended Plan", a.recommendedPlan || "—"],
-        ["Plan Required & Duration", [a.planRequired || a.recommendedPlan || "Diet Chart Only", a.planDuration].filter(Boolean).join(" • ") || "—"],
-        ["Main Goal / Requirement", a.mainGoal || goals || "—"],
-        ["Caloric Target", `${number(client?.goal || 2000)} kcal / day`],
-        ["Additional Information", a.additionalInfo || "—"],
-        ["Declaration & Signature", `${a.signature || a.fullName || client?.name || "—"}${a.declarationDate ? ` (${a.declarationDate})` : ""}`],
-        ["Last Updated", a.submittedAt ? new Date(a.submittedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—"],
-      ],
+      id: "food",
+      title: "8. FOOD & DIET",
+      fields: compact([
+        fld("Food Allergies", joinChoice(a.foodAllergies, a.allergiesDetails)),
+        fld("Diet", joinChoice(a.dietType, a.dietOtherDetails)),
+        fld("Vegan Duration", str(a.veganDuration)),
+        fld("Consume Tofu?", str(a.consumeTofu)),
+        fld("Other Plant-Based Protein", joinChoice(a.consumePlantProtein, a.plantProteinDetails)),
+        fld("Non-Veg Foods", nonVeg),
+        fld("Avoid Non-Veg on Specific Days?", joinChoice(a.avoidNonVegSpecificDays, avoidDays)),
+        fld("Foods Avoided / Disliked", str(a.dislikedFoods)),
+      ]),
     },
-  ];
-  return { a, bmi, sections };
+    {
+      id: "tea_coffee",
+      title: "9. TEA & COFFEE",
+      fields: compact([
+        fld("Drink Tea?", joinChoice(a.drinkTea, a.teaCups)),
+        fld("Drink Coffee?", joinChoice(a.drinkCoffee, a.coffeeCups)),
+        fld("Add Sugar?", joinChoice(a.addSugar, a.sugarAmount)),
+      ]),
+    },
+    {
+      id: "meals",
+      title: "10. MEAL TIMING & CONVENIENCE",
+      fields: compact([
+        fld("Usual Breakfast Time", str(a.usualBreakfastTime)),
+        fld("Usual Lunch Time", str(a.usualLunchTime)),
+        fld("Usual Dinner Time", str(a.usualDinnerTime)),
+        fld("Snacks Between Meals?", joinChoice(a.snacksBetweenMeals, a.snackTime)),
+        fld("Convenient Breakfast Time", str(a.convenientBreakfastTime)),
+        fld("Convenient Lunch Time", str(a.convenientLunchTime)),
+        fld("Convenient Dinner Time", str(a.convenientDinnerTime)),
+        fld("Difficulty Fixed Meal Timing?", joinChoice(a.difficultyFixedTiming, a.difficultyTimingDetails)),
+      ]),
+    },
+    {
+      id: "substances",
+      title: "11. ALCOHOL & OTHER SUBSTANCES",
+      fields: compact([
+        fld("Alcohol", str(a.alcohol)),
+        fld("Tobacco / Nicotine", str(a.tobacco)),
+        fld("Recreational / Non-Prescribed Substances", str(a.otherSubstances)),
+      ]),
+    },
+    {
+      id: "diet_chart",
+      title: "12. DIET CHART",
+      fields: compact([
+        fld("Recommended Plan", joinChoice(a.recommendedPlan, a.recommendationReason)),
+        fld("Plan Required", str(a.planRequired)),
+        fld("Duration", str(a.planDuration)),
+        fld("Wellness Goals", goals),
+        fld("Main Goal / Requirement", str(a.mainGoal)),
+      ]),
+    },
+    {
+      id: "additional",
+      title: "13. ADDITIONAL INFORMATION",
+      fields: compact([
+        fld("Anything Else Shared", str(a.additionalInfo)),
+      ]),
+    },
+    {
+      id: "declaration",
+      title: "DECLARATION",
+      fields: compact([
+        fld("Signature", str(a.signature)),
+        fld("Date", str(a.declarationDate)),
+      ]),
+    },
+  ].filter((sec) => sec.fields.length > 0);
+  return { a, bmi: bmi || "—", sections };
 }
 
 function printLuxuryAssessmentPdf(client: any) {
@@ -221,10 +316,10 @@ function printLuxuryAssessmentPdf(client: any) {
     </div>
   </div>
   <div class="kpis">
-    <div class="kpi"><div class="kpi-lbl">Weight</div><div class="kpi-val">${escHtml(a.weightKg ? `${a.weightKg} kg` : "—")}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Height</div><div class="kpi-val">${escHtml(a.heightCm ? `${a.heightCm} cm` : "—")}</div></div>
-    <div class="kpi"><div class="kpi-lbl">BMI</div><div class="kpi-val">${escHtml(bmi)}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Caloric Target</div><div class="kpi-val">${escHtml(`${number(client.goal || 2000)} kcal`)}</div></div>
+    ${a.weightKg ? `<div class="kpi"><div class="kpi-lbl">Weight</div><div class="kpi-val">${escHtml(`${a.weightKg} kg`)}</div></div>` : ""}
+    ${a.heightCm ? `<div class="kpi"><div class="kpi-lbl">Height</div><div class="kpi-val">${escHtml(`${a.heightCm} cm`)}</div></div>` : ""}
+    ${bmi !== "—" ? `<div class="kpi"><div class="kpi-lbl">BMI</div><div class="kpi-val">${escHtml(bmi)}</div></div>` : ""}
+    ${a.planRequired || a.recommendedPlan ? `<div class="kpi"><div class="kpi-lbl">Selected Plan</div><div class="kpi-val">${escHtml(a.planRequired || a.recommendedPlan)}</div></div>` : ""}
   </div>
   ${sectionsHtml}
   <div class="footer">
