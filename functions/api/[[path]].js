@@ -16,14 +16,20 @@ export async function onRequest(context) {
     redirect: "manual",
   };
   if (!["GET", "HEAD"].includes(context.request.method)) {
-    init.body = context.request.body;
-    init.duplex = "half";
+    init.body = await context.request.arrayBuffer();
   }
 
-  const res = await fetch(target, init);
-  return new Response(res.body, {
-    status: res.status,
-    statusText: res.statusText,
-    headers: new Headers(res.headers),
-  });
+  try {
+    const res = await fetch(target, init);
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers: new Headers(res.headers),
+    });
+  } catch (err) {
+    return Response.json(
+      { error: "Unable to reach backend service. Please try again." },
+      { status: 502 },
+    );
+  }
 }
