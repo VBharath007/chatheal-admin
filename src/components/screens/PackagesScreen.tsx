@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useRef } from "react";
 import {
   Pencil,
   Store,
   Check,
   RotateCcw,
-  Sparkles,
   Clock,
   ShieldCheck,
   Plus,
@@ -21,6 +24,7 @@ import {
   Layers,
   Image as ImageIcon,
   Upload,
+  Award,
 } from "lucide-react";
 import {
   defaultPackages,
@@ -233,7 +237,7 @@ export default function PackagesScreen() {
       <div className="ad-programme-intro">
         <div className="ad-programme-intro-text">
           <span className="ad-programme-pill">
-            <Sparkles size={13} />
+            <Award size={13} />
             PACKAGE STUDIO / DESIGN PREVIEW
           </span>
           <h2>

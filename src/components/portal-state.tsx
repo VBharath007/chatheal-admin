@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState } from "react";
 
 import { Empty } from "./ui";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname,
+  useRouter } from "next/navigation";
 import {
   Activity,
   ArrowUpRight,
@@ -18,9 +21,9 @@ import {
   Utensils,
   Video,
   Pencil,
-  Sparkles,
   Share2,
   UserCheck,
+  Package,
 } from "lucide-react";
 import { api, demoUser, resolveMediaUrl, today, RecordData } from "@/lib/api";
 const imageHero = "/images/hero.jpg";
@@ -45,7 +48,7 @@ const adminNav = [
   ["Assessments", "/assessments", ClipboardCheck],
   ["Diet studio", "/diet", Utensils],
   ["Content library", "/discover", BookOpen],
-  ["Package studio", "/packages", Sparkles],
+  ["Package studio", "/packages", Package],
   ["Appointments", "/appointments", CalendarDays],
   ["Live sessions", "/sessions", Video],
   ["Nutrition insights", "/progress", Activity],
@@ -257,7 +260,7 @@ export function usePortalState(admin: boolean) {
                 )}
                 {!admin && clientRx && (
                   <span className="lux-card-rx-badge client-rx">
-                    <Sparkles size={10} />
+                    <Package size={10} />
                     <span>Prescribed ({clientRx.mealTarget})</span>
                   </span>
                 )}

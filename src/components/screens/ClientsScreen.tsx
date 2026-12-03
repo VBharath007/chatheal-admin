@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useState } from "react";
 import {
   ArrowUpRight,
   Flame,
@@ -13,7 +14,6 @@ import {
   Users,
   X,
   Clock,
-  Sparkles,
   Trash2,
   MessageCircle,
   FileDown,
@@ -21,6 +21,7 @@ import {
   Copy,
   Check,
   ExternalLink,
+  Leaf,
 } from "lucide-react";
 
 import { usePortal } from "../portal-context";
@@ -593,7 +594,7 @@ export default function ClientsScreen() {
                       </th>
                       <th style={{ width: "20%", textAlign: "right" }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", justifyContent: "flex-end" }}>
-                          <Sparkles size={13} />
+                          <Leaf size={13} />
                           <span>Care Actions</span>
                         </span>
                       </th>

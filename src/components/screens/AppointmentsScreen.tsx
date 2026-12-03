@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useState } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -9,11 +10,11 @@ import {
   ShieldCheck,
   User,
   XCircle,
-  Sparkles,
   Calendar,
   Check,
   Pencil,
   Trash2,
+  Leaf,
 } from "lucide-react";
 
 import { usePortal } from "../portal-context";
@@ -56,7 +57,7 @@ export default function AppointmentsScreen() {
           <div className="lux-appointments-hero">
             <div className="lux-appointments-hero-content">
               <span className="lux-appointments-badge">
-                <Sparkles size={13} />
+                <Leaf size={13} />
                 CLINICAL PRACTICE SCHEDULE &bull; APPOINTMENTS &amp; SESSIONS
               </span>
               <h1 className="lux-appointments-title">

@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo } from "react";
 import {
   Share2,
   Check,
   Copy,
   Clock,
-  Sparkles,
   Utensils,
   Sun,
   Moon,
@@ -21,6 +23,7 @@ import {
   AlertCircle,
   Layers,
   Users,
+  Leaf,
 } from "lucide-react";
 import { RecordData } from "@/lib/api";
 import { resolveClientAvatar } from "@/lib/clientAvatar";
@@ -378,7 +381,7 @@ Stay consistent and let me know how you feel! 💚
                 </span>
               ) : (
                 <span className="lux-share-pill-badge blue">
-                  <Sparkles size={11} />
+                  <Leaf size={11} />
                   <span>Mind &amp; Body Ritual</span>
                 </span>
               )}

@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -8,9 +10,9 @@ import {
   FileSpreadsheet,
   Plus,
   Send,
-  Sparkles,
   Trash2,
   Users,
+  Leaf,
 } from "lucide-react";
 import { usePortal } from "../portal-context";
 import { request, download, days, today, monday, Item } from "./shared";
@@ -152,7 +154,7 @@ export default function DietScreen() {
       {/* Executive Header Card */}
       <div className="diet-card diet-hero-card">
         <span className="pill">
-          <Sparkles size={12} />
+          <Leaf size={12} />
           <span>WEEKLY CARE · DAILY CONNECTION</span>
         </span>
         <h2 className="spaced">Diet studio</h2>

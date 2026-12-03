@@ -1,17 +1,18 @@
 "use client";
 
 import ThemeToggle from "./ThemeToggle";
-import { useState } from "react";
+import {
+  useState } from "react";
 import {
   ArrowRight,
   Check,
   Eye,
   EyeOff,
   Lock,
-  Sparkles,
   Mail,
   User,
   ShieldCheck,
+  Leaf,
 } from "lucide-react";
 import { api, demoUser } from "@/lib/api";
 import "@/app/auth.css";
@@ -119,7 +120,7 @@ export default function AuthScreen({
         <section className="lux-auth-card">
           {/* Card Eyebrow Pill */}
           <div className="lux-auth-eyebrow">
-            <Sparkles size={12} className="lux-sparkle-icon" />
+            <Leaf size={12} className="lux-sparkle-icon" />
             <span>PRACTITIONER EXECUTIVE ACCESS</span>
           </div>
 
@@ -272,7 +273,7 @@ export default function AuthScreen({
                 setUser(demoUser(admin));
               }}
             >
-              <Sparkles size={15} style={{ color: "#34d399" }} />
+              <Leaf size={15} style={{ color: "#34d399" }} />
               <span>Enter {admin ? "Coach" : "Client"} Workspace</span>
             </button>
           </form>

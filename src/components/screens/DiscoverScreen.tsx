@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useState } from "react";
 import {
   BookOpen,
   Heart,
@@ -8,9 +9,9 @@ import {
   Leaf,
   Plus,
   Search,
-  Sparkles,
   Utensils,
   X,
+  Award,
 } from "lucide-react";
 import { usePortal } from "../portal-context";
 
@@ -55,7 +56,7 @@ export default function DiscoverScreen() {
           <div className="lux-discovery-hero">
             <div className="lux-discovery-hero-content">
               <div className="lux-discovery-hero-badge">
-                <Sparkles size={11} style={{ color: "var(--text-00ab66)" }} />
+                <Award size={11} style={{ color: "var(--text-00ab66)" }} />
                 <span>CLINICAL PRACTICE RESOURCE SUITE</span>
               </div>
               <h2>

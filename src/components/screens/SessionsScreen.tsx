@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Video,
   Wifi,
-  Sparkles,
   Zap,
   Activity,
   Layers,
@@ -21,6 +20,7 @@ import {
   ExternalLink,
   Users,
   X,
+  HeartPulse,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -78,7 +78,7 @@ export default function SessionsScreen() {
             <div className="lux-sessions-hero-content">
               <span className="lux-sessions-badge">
                 <span className="lux-sessions-live-pulse" />
-                <Sparkles size={12} />
+                <HeartPulse size={12} />
                 TELEHEALTH VIRTUAL CLINIC ACTIVE &bull;  1-ON-1 SESSIONS
               </span>
               <h1 className="lux-sessions-title">

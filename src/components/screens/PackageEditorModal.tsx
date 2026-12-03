@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useRef } from "react";
 import {
-  Sparkles,
+  Award,
   Check,
   Plus,
   ShieldCheck,
@@ -230,7 +230,7 @@ export default function PackageEditorModal({
             ========================================================= */}
         <div className="lux-pkg-presets-banner">
           <div className="lux-pkg-presets-label">
-            <Sparkles size={14} className="text-emerald-500" />
+            <Award size={14} className="text-emerald-500" />
             <span>Quick-Fill Clinical Templates:</span>
           </div>
           <div className="lux-pkg-presets-chips">

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -13,7 +15,6 @@ import {
   Plus,
   Printer,
   ShieldCheck,
-  Sparkles,
   Trash2,
   User,
   Users,

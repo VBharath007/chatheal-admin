@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useRef } from "react";
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
 import AuthScreen from "./AuthScreen";
-import { Field, Modal } from "./ui";
+import { Field,
+  Modal } from "./ui";
 import HorizonPageLoader from "./HorizonPageLoader";
 
 import {
@@ -29,7 +33,6 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Users,
   Utensils,
@@ -43,6 +46,7 @@ import {
   Share2,
   Upload,
   Image as ImageIcon,
+  Package,
 } from "lucide-react";
 import { api, apiBase, demoUser, resolveMediaUrl, uploadMediaFile } from "@/lib/api";
 const imageHero = "/images/hero.jpg";
@@ -67,7 +71,7 @@ const adminNav = [
   ["Assessments", "/assessments", ClipboardCheck],
   ["Diet studio", "/diet", Utensils],
   ["Content library", "/discover", BookOpen],
-  ["Package studio", "/packages", Sparkles],
+  ["Package studio", "/packages", Package],
   ["Appointments", "/appointments", CalendarDays],
   ["Live sessions", "/sessions", Video],
   ["Nutrition insights", "/progress", Activity],
@@ -365,7 +369,7 @@ export default function Portal({
                             <div className={`lux-notif-icon-circle ${item.type}`}>
                               {item.type === "meal" && <Utensils size={15} />}
                               {item.type === "appointment" && <CalendarDays size={15} />}
-                              {item.type === "goal" && <Sparkles size={15} />}
+                              {item.type === "goal" && <Package size={15} />}
                               {item.type === "system" && <ShieldCheck size={15} />}
                             </div>
                             <div className="lux-notif-content">
