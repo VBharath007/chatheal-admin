@@ -10414,9 +10414,10 @@ body.dark-mode .lux-drawer-footer {
   transition: all 0.18s ease;
 }
 
-.lux-category-pill:hover:not(:disabled) {
+.lux-category-pill:not(.active):hover:not(:disabled) {
   border-color: #00ab66;
   background: #ecfdf5;
+  color: #065f46;
   transform: translateY(-1px);
 }
 
@@ -10432,10 +10433,24 @@ body.dark-mode .lux-drawer-footer {
   box-shadow: 0 3px 10px rgba(0, 171, 102, 0.25);
 }
 
+.lux-category-pill.active:hover:not(:disabled) {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32);
+}
+
 .lux-category-pill.partial {
   border-color: #0265dc;
   background: #eff6ff;
   color: #0265dc;
+}
+
+.lux-category-pill.partial:hover:not(:disabled) {
+  border-color: #1d4ed8;
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
 .lux-cat-pill-check {
@@ -10507,9 +10522,21 @@ body.dark-mode .lux-drawer-footer {
   color: #f1f5f9;
 }
 
+[data-theme="dark"] .lux-category-pill:not(.active):hover:not(:disabled) {
+  background: rgba(6, 78, 59, 0.45);
+  border-color: #10b981;
+  color: #ecfdf5;
+}
+
 [data-theme="dark"] .lux-category-pill.active {
   background: #059669;
   border-color: #10b981;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .lux-category-pill.active:hover:not(:disabled) {
+  background: #047857;
+  border-color: #34d399;
   color: #ffffff;
 }
 
