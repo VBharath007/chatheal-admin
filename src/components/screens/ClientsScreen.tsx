@@ -50,6 +50,12 @@ function buildAssessmentSections(client: any) {
   const str = (v: unknown) => String(v ?? "").trim();
   const joinChoice = (c: unknown, d?: unknown) =>
     str(c) && str(d) ? `${str(c)} — ${str(d)}` : str(c) || str(d);
+  const joinWhen = (c: unknown, expected: string, d?: unknown) =>
+    str(c) === expected ? joinChoice(c, d) : str(c);
+  const hasExercise = a.exercise === "Yes";
+  const allowsNonVeg = ["non-vegetarian", "eggetarian", "other", "non_veg"].includes(
+    str(a.dietType).toLowerCase(),
+  );
   const fld = (label: string, val: string): [string, string] | null =>
     hasVal(val) ? [label, val.trim()] : null;
   const compact = (arr: ([string, string] | null)[]): [string, string][] =>
@@ -120,7 +126,7 @@ function buildAssessmentSections(client: any) {
         fld("Sleeping Time", str(a.sleepTime)),
         fld("Wake-up Time", str(a.wakeTime)),
         fld("Total Sleep Hours", str(a.totalSleepHours)),
-        fld("Fall Asleep Immediately?", joinChoice(a.fallAsleepImmediately, a.fallAsleepDuration)),
+        fld("Fall Asleep Immediately?", joinWhen(a.fallAsleepImmediately, "No", a.fallAsleepDuration)),
         fld("Wake Up During Night?", str(a.wakeDuringNight)),
         fld("Refreshed After Waking?", str(a.refreshedAfterWaking)),
       ]),
@@ -129,11 +135,11 @@ function buildAssessmentSections(client: any) {
       id: "health",
       title: "5. HEALTH",
       fields: compact([
-        fld("Medicines / Supplements", joinChoice(a.takingMedicines, a.medicinesDetails)),
+        fld("Medicines / Supplements", joinWhen(a.takingMedicines, "Yes", a.medicinesDetails)),
         fld("Constipation Problem?", str(a.constipation)),
         fld("Irregular Periods?", str(a.irregularPeriods)),
-        fld("Previous Surgeries", joinChoice(a.surgeries, a.surgeriesDetails)),
-        fld("Joint / Body Pain", joinChoice(a.jointOrBodyPain, a.painDetails)),
+        fld("Previous Surgeries", joinWhen(a.surgeries, "Yes", a.surgeriesDetails)),
+        fld("Joint / Body Pain", joinWhen(a.jointOrBodyPain, "Yes", a.painDetails)),
         fld("Health Conditions", conditions),
         fld("Other Health Concerns", str(a.otherHealthConcerns) || str(a.otherCondition)),
       ]),
@@ -142,7 +148,7 @@ function buildAssessmentSections(client: any) {
       id: "meditation",
       title: "6. MEDITATION",
       fields: compact([
-        fld("Practice Meditation?", joinChoice(a.meditation, a.meditationFrequency)),
+        fld("Practice Meditation?", joinWhen(a.meditation, "Yes", a.meditationFrequency)),
       ]),
     },
     {
@@ -150,24 +156,32 @@ function buildAssessmentSections(client: any) {
       title: "7. EXERCISE & PHYSICAL ACTIVITY",
       fields: compact([
         fld("Exercise?", str(a.exercise)),
-        fld("Gym", joinChoice(a.gym, a.gymDays)),
-        fld("Walking", joinChoice(a.walking, a.walkingDuration)),
-        fld("Cardio", joinChoice(a.cardio, a.cardioType)),
-        fld("Yoga", joinChoice(a.yoga, a.yogaDays)),
-        fld("Other Physical Activity / Sports", str(a.otherSports)),
+        ...(hasExercise
+          ? [
+              fld("Gym", joinWhen(a.gym, "Yes", a.gymDays)),
+              fld("Walking", joinWhen(a.walking, "Yes", a.walkingDuration)),
+              fld("Cardio", joinWhen(a.cardio, "Yes", a.cardioType)),
+              fld("Yoga", joinWhen(a.yoga, "Yes", a.yogaDays)),
+              fld("Other Physical Activity / Sports", str(a.otherSports)),
+            ]
+          : []),
       ]),
     },
     {
       id: "food",
       title: "8. FOOD & DIET",
       fields: compact([
-        fld("Food Allergies", joinChoice(a.foodAllergies, a.allergiesDetails)),
-        fld("Diet", joinChoice(a.dietType, a.dietOtherDetails)),
-        fld("Vegan Duration", str(a.veganDuration)),
+        fld("Food Allergies", joinWhen(a.foodAllergies, "Yes", a.allergiesDetails)),
+        fld("Diet", joinWhen(a.dietType, "Other", a.dietOtherDetails)),
+        fld("Vegan Duration", str(a.dietType).toLowerCase() === "vegan" ? str(a.veganDuration) : ""),
         fld("Consume Tofu?", str(a.consumeTofu)),
-        fld("Other Plant-Based Protein", joinChoice(a.consumePlantProtein, a.plantProteinDetails)),
-        fld("Non-Veg Foods", nonVeg),
-        fld("Avoid Non-Veg on Specific Days?", joinChoice(a.avoidNonVegSpecificDays, avoidDays)),
+        fld("Other Plant-Based Protein", joinWhen(a.consumePlantProtein, "Yes", a.plantProteinDetails)),
+        ...(allowsNonVeg
+          ? [
+              fld("Non-Veg Foods", nonVeg),
+              fld("Avoid Non-Veg on Specific Days?", joinWhen(a.avoidNonVegSpecificDays, "Yes", avoidDays)),
+            ]
+          : []),
         fld("Foods Avoided / Disliked", str(a.dislikedFoods)),
       ]),
     },
@@ -175,9 +189,9 @@ function buildAssessmentSections(client: any) {
       id: "tea_coffee",
       title: "9. TEA & COFFEE",
       fields: compact([
-        fld("Drink Tea?", joinChoice(a.drinkTea, a.teaCups)),
-        fld("Drink Coffee?", joinChoice(a.drinkCoffee, a.coffeeCups)),
-        fld("Add Sugar?", joinChoice(a.addSugar, a.sugarAmount)),
+        fld("Drink Tea?", joinWhen(a.drinkTea, "Yes", a.teaCups)),
+        fld("Drink Coffee?", joinWhen(a.drinkCoffee, "Yes", a.coffeeCups)),
+        fld("Add Sugar?", joinWhen(a.addSugar, "Yes", a.sugarAmount)),
       ]),
     },
     {
@@ -187,11 +201,11 @@ function buildAssessmentSections(client: any) {
         fld("Usual Breakfast Time", str(a.usualBreakfastTime)),
         fld("Usual Lunch Time", str(a.usualLunchTime)),
         fld("Usual Dinner Time", str(a.usualDinnerTime)),
-        fld("Snacks Between Meals?", joinChoice(a.snacksBetweenMeals, a.snackTime)),
+        fld("Snacks Between Meals?", joinWhen(a.snacksBetweenMeals, "Yes", a.snackTime)),
         fld("Convenient Breakfast Time", str(a.convenientBreakfastTime)),
         fld("Convenient Lunch Time", str(a.convenientLunchTime)),
         fld("Convenient Dinner Time", str(a.convenientDinnerTime)),
-        fld("Difficulty Fixed Meal Timing?", joinChoice(a.difficultyFixedTiming, a.difficultyTimingDetails)),
+        fld("Difficulty Fixed Meal Timing?", joinWhen(a.difficultyFixedTiming, "Yes", a.difficultyTimingDetails)),
       ]),
     },
     {
