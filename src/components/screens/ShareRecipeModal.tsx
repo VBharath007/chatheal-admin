@@ -7,14 +7,12 @@ import {
   Copy,
   Clock,
   Sparkles,
-  Search,
   Utensils,
   Sun,
   Moon,
   Coffee,
   Zap,
   CheckCircle2,
-  X,
   Trash2,
   Send,
   UserCheck,
@@ -120,10 +118,20 @@ export default function ShareRecipeModal({
   onClose,
   onPrescribeSuccess,
 }: ShareRecipeModalProps) {
-  const [selectedClientIds, setSelectedClientIds] = useState<string[]>(() =>
-    clients[0]?.id ? [clients[0].id] : [],
-  );
-  const [clientSearch, setClientSearch] = useState("");
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>(() => {
+    const firstCatName = String(
+      categories[0]?.name || clients.find((c) => c.category_name)?.category_name || "",
+    )
+      .trim()
+      .toLowerCase();
+    if (firstCatName) {
+      const catMemberIds = clients
+        .filter((c) => String(c.category_name || "").trim().toLowerCase() === firstCatName)
+        .map((c) => c.id);
+      if (catMemberIds.length > 0) return catMemberIds;
+    }
+    return clients[0]?.id ? [clients[0].id] : [];
+  });
   const [selectedMeal, setSelectedMeal] = useState<string>(
     recipe.category === "Recipe"
       ? (recipe.title.toLowerCase().includes("breakfast") || recipe.title.toLowerCase().includes("oats"))
@@ -169,8 +177,7 @@ export default function ShareRecipeModal({
     }
 
     for (const c of clients) {
-      const catName = String(c.category_name || "").trim();
-      if (!catName) continue;
+      const catName = String(c.category_name || "").trim() || "General Care";
       const key = catName.toLowerCase();
       const existing = map.get(key) || {
         id: String(c.category_id || key),
@@ -190,14 +197,6 @@ export default function ShareRecipeModal({
       return a.name.localeCompare(b.name);
     });
   }, [categories, clients]);
-
-  const toggleClient = (clientId: string) => {
-    setSelectedClientIds((prev) =>
-      prev.includes(clientId)
-        ? prev.filter((id) => id !== clientId)
-        : [...prev, clientId],
-    );
-  };
 
   const toggleCategory = (memberIds: string[]) => {
     if (memberIds.length === 0) return;
@@ -220,33 +219,20 @@ export default function ShareRecipeModal({
     return prescriptions.filter((p) => p.recipeId === recipe.id);
   }, [prescriptions, recipe.id]);
 
-  // Clients matching search (name, email, or category)
-  const filteredClients = useMemo(() => {
-    if (!clientSearch.trim()) return clients;
-    const q = clientSearch.toLowerCase();
-    return clients.filter(
-      (c) =>
-        (c.name || "").toLowerCase().includes(q) ||
-        (c.email || "").toLowerCase().includes(q) ||
-        (c.category_name || "").toLowerCase().includes(q),
-    );
-  }, [clients, clientSearch]);
+  const allCategoryMemberIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const cat of categoryGroups) {
+      for (const id of cat.memberIds) ids.add(id);
+    }
+    return Array.from(ids);
+  }, [categoryGroups]);
 
-  const toggleAllVisible = () => {
-    const visibleIds = filteredClients.map((c) => c.id);
-    if (visibleIds.length === 0) return;
-    setSelectedClientIds((prev) => {
-      const prevSet = new Set(prev);
-      const allVisibleSelected = visibleIds.every((id) => prevSet.has(id));
-      if (allVisibleSelected) {
-        return prev.filter((id) => !visibleIds.includes(id));
-      }
-      const next = [...prev];
-      for (const id of visibleIds) {
-        if (!prevSet.has(id)) next.push(id);
-      }
-      return next;
-    });
+  const toggleAllCategories = () => {
+    if (allCategoryMemberIds.length === 0) return;
+    const allSelected = allCategoryMemberIds.every((id) =>
+      selectedClientIds.includes(id),
+    );
+    setSelectedClientIds(allSelected ? [] : allCategoryMemberIds);
   };
 
   // Check if all currently selected clients already have this recipe prescribed
@@ -403,28 +389,29 @@ Stay consistent and let me know how you feel! 💚
           </div>
         </div>
 
-        {/* Step 1: Select Categories & Target Clients (Multi-Select) */}
+        {/* Step 1: Select Care Category (Multi-Category Bulk Select) */}
         <div className="lux-share-section">
           <div className="lux-share-section-header">
             <span className="lux-step-num">1</span>
             <div style={{ flex: 1 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
-                <h4 className="lux-share-section-title">Select Care Category or Clients</h4>
+                <h4 className="lux-share-section-title">Select Care Category</h4>
                 <div className="lux-client-selection-toolbar">
                   <span className="lux-selected-count-badge">
                     <Users size={12} />
                     <span>
-                      {selectedClients.length} {selectedClients.length === 1 ? "client" : "clients"} selected
+                      {selectedClients.length} {selectedClients.length === 1 ? "member" : "members"} selected
                     </span>
                   </span>
-                  {clients.length > 0 && (
+                  {allCategoryMemberIds.length > 0 && (
                     <button
                       type="button"
                       className="lux-select-toggle-btn"
-                      onClick={toggleAllVisible}
+                      onClick={toggleAllCategories}
                     >
-                      {filteredClients.length > 0 &&
-                      filteredClients.every((c) => selectedClientIds.includes(c.id))
+                      {allCategoryMemberIds.every((id) =>
+                        selectedClientIds.includes(id),
+                      )
                         ? "Deselect All"
                         : "Select All"}
                     </button>
@@ -441,17 +428,17 @@ Stay consistent and let me know how you feel! 💚
                 </div>
               </div>
               <p className="lux-share-section-caption">
-                Pick one or more categories to include every member in that group, or select multiple clients individually
+                Pick one or more categories — every member in the selected categories will receive this prescription
               </p>
             </div>
           </div>
 
           {/* Category Quick-Select Pills */}
-          {categoryGroups.length > 0 && (
-            <div className="lux-category-select-wrap">
+          {categoryGroups.length > 0 ? (
+            <div className="lux-category-select-wrap" style={{ marginBottom: 0 }}>
               <div className="lux-category-select-label">
                 <Layers size={13} />
-                <span>Quick Select by Category:</span>
+                <span>Select One or More Categories:</span>
               </div>
               <div className="lux-category-pills-grid">
                 {categoryGroups.map((cat) => {
@@ -487,89 +474,27 @@ Stay consistent and let me know how you feel! 💚
                   );
                 })}
               </div>
+
+              {selectedClients.length > 0 && (
+                <div
+                  style={{
+                    marginTop: "6px",
+                    paddingTop: "8px",
+                    borderTop: "1px dashed rgba(5, 150, 105, 0.25)",
+                    fontSize: "12px",
+                    color: "#065f46",
+                    fontWeight: 600,
+                  }}
+                >
+                  Members included ({selectedClients.length}): {recipientSummary}
+                </div>
+              )}
             </div>
+          ) : (
+            <p className="lux-share-section-caption" style={{ marginTop: "6px" }}>
+              No client categories available yet.
+            </p>
           )}
-
-          <div className="lux-client-picker-wrap">
-            {/* Quick search if > 2 clients */}
-            {clients.length > 2 && (
-              <div className="lux-client-search-bar">
-                <Search size={14} style={{ color: "#94a3b8" }} />
-                <input
-                  type="text"
-                  placeholder="Filter client or category by name..."
-                  value={clientSearch}
-                  onChange={(e) => setClientSearch(e.target.value)}
-                />
-                {clientSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setClientSearch("")}
-                    className="lux-search-clear"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="lux-clients-select-grid">
-              {filteredClients.map((c) => {
-                const isSelected = selectedClientIds.includes(c.id);
-                const avatar = resolveClientAvatar({
-                  id: c.id,
-                  name: c.name,
-                  gender: c.gender || c.assessment?.gender,
-                  clients,
-                });
-                const isClientPrescribed = prescriptions.some(
-                  (p) => p.recipeId === recipe.id && p.clientId === c.id,
-                );
-
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`lux-client-select-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => toggleClient(c.id)}
-                  >
-                    <div className="lux-client-card-left">
-                      <div className="lux-client-avatar-wrapper">
-                        <img
-                          src={avatar}
-                          alt={c.name}
-                          className="lux-client-avatar"
-                        />
-                        {c.active ? (
-                          <span className="lux-avatar-dot-active" />
-                        ) : null}
-                      </div>
-                      <div className="lux-client-info">
-                        <strong className="lux-client-name">{c.name}</strong>
-                        <span className="lux-client-goal">
-                          Target: {Math.round(c.goal || 2000).toLocaleString()} kcal
-                        </span>
-                        {c.category_name && (
-                          <span className="lux-client-cat-chip">{c.category_name}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="lux-client-card-right">
-                      {isClientPrescribed && (
-                        <span className="lux-rx-status-pill">
-                          <Check size={10} /> Prescribed
-                        </span>
-                      )}
-                      <div className={`lux-radio-check multi ${isSelected ? "checked" : ""}`}>
-                        {isSelected && <Check size={12} strokeWidth={3} />}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
         {/* Step 2: Meal Target & Schedule */}
