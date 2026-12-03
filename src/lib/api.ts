@@ -270,7 +270,7 @@ export async function api(
     }));
   } else if (type === "assessment") {
     try {
-      const raw = localStorage.getItem("chatheal_client_assessment");
+      const raw = localStorage.getItem("chatheal_client_assessment_client");
       result = raw ? JSON.parse(raw) : null;
     } catch {
       result = null;
