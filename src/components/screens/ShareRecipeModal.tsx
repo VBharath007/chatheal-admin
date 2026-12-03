@@ -21,6 +21,8 @@ import {
   Flame,
   Calendar,
   AlertCircle,
+  Layers,
+  Users,
 } from "lucide-react";
 import { RecordData } from "@/lib/api";
 import { resolveClientAvatar } from "@/lib/clientAvatar";
@@ -56,12 +58,15 @@ export function getStoredPrescriptions(): Prescription[] {
 }
 
 export function savePrescription(item: Prescription): Prescription[] {
+  return savePrescriptions([item]);
+}
+
+export function savePrescriptions(items: Prescription[]): Prescription[] {
   const current = getStoredPrescriptions();
+  const keys = new Set(items.map((item) => `${item.clientId}::${item.recipeId}`));
   const next = [
-    item,
-    ...current.filter(
-      (p) => !(p.clientId === item.clientId && p.recipeId === item.recipeId),
-    ),
+    ...items,
+    ...current.filter((p) => !keys.has(`${p.clientId}::${p.recipeId}`)),
   ];
   try {
     localStorage.setItem(PRESCRIPTIONS_STORAGE_KEY, JSON.stringify(next));
@@ -94,21 +99,29 @@ const frequencyOptions = [
   "Weekly Care Protocol",
 ];
 
+export interface DietCategoryOption {
+  id: string;
+  name: string;
+  member_count?: number;
+}
+
 interface ShareRecipeModalProps {
   recipe: RecordData;
   clients: RecordData[];
+  categories?: DietCategoryOption[];
   onClose: () => void;
-  onPrescribeSuccess?: (clientId: string, clientName: string, recipeTitle: string) => void;
+  onPrescribeSuccess?: (count: number, summaryLabel: string, recipeTitle: string) => void;
 }
 
 export default function ShareRecipeModal({
   recipe,
   clients,
+  categories = [],
   onClose,
   onPrescribeSuccess,
 }: ShareRecipeModalProps) {
-  const [selectedClientId, setSelectedClientId] = useState<string>(
-    clients[0]?.id || "client",
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>(() =>
+    clients[0]?.id ? [clients[0].id] : [],
   );
   const [clientSearch, setClientSearch] = useState("");
   const [selectedMeal, setSelectedMeal] = useState<string>(
@@ -130,39 +143,126 @@ export default function ShareRecipeModal({
     setPrescriptions(getStoredPrescriptions());
   }, []);
 
-  const selectedClient = useMemo(() => {
-    return (
-      clients.find((c) => c.id === selectedClientId) ||
-      clients[0] || { id: "client", name: "Client", email: "client@chatheal.local", goal: 2000 }
+  const selectedClients = useMemo(() => {
+    const idSet = new Set(selectedClientIds);
+    return clients.filter((c) => idSet.has(c.id));
+  }, [clients, selectedClientIds]);
+
+  const primaryClient = selectedClients[0] || null;
+  const recipientSummary = useMemo(() => {
+    if (selectedClients.length === 0) return "No clients selected";
+    if (selectedClients.length === 1) return selectedClients[0].name || "Client";
+    if (selectedClients.length <= 3) {
+      return selectedClients.map((c) => c.name).join(", ");
+    }
+    return `${selectedClients.slice(0, 2).map((c) => c.name).join(", ")} +${selectedClients.length - 2} more`;
+  }, [selectedClients]);
+
+  // Build category groups combining /diet/categories & client memberships
+  const categoryGroups = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; memberIds: string[] }>();
+
+    for (const cat of categories) {
+      const key = String(cat.name || "").trim().toLowerCase();
+      if (!key) continue;
+      map.set(key, { id: cat.id, name: cat.name, memberIds: [] });
+    }
+
+    for (const c of clients) {
+      const catName = String(c.category_name || "").trim();
+      if (!catName) continue;
+      const key = catName.toLowerCase();
+      const existing = map.get(key) || {
+        id: String(c.category_id || key),
+        name: catName,
+        memberIds: [],
+      };
+      if (!existing.memberIds.includes(c.id)) {
+        existing.memberIds.push(c.id);
+      }
+      map.set(key, existing);
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.memberIds.length !== a.memberIds.length) {
+        return b.memberIds.length - a.memberIds.length;
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }, [categories, clients]);
+
+  const toggleClient = (clientId: string) => {
+    setSelectedClientIds((prev) =>
+      prev.includes(clientId)
+        ? prev.filter((id) => id !== clientId)
+        : [...prev, clientId],
     );
-  }, [clients, selectedClientId]);
+  };
+
+  const toggleCategory = (memberIds: string[]) => {
+    if (memberIds.length === 0) return;
+    setSelectedClientIds((prev) => {
+      const prevSet = new Set(prev);
+      const allIn = memberIds.every((id) => prevSet.has(id));
+      if (allIn) {
+        return prev.filter((id) => !memberIds.includes(id));
+      }
+      const next = [...prev];
+      for (const id of memberIds) {
+        if (!prevSet.has(id)) next.push(id);
+      }
+      return next;
+    });
+  };
 
   // Existing prescriptions for this specific recipe
   const recipePrescriptions = useMemo(() => {
     return prescriptions.filter((p) => p.recipeId === recipe.id);
   }, [prescriptions, recipe.id]);
 
-  // Clients matching search
+  // Clients matching search (name, email, or category)
   const filteredClients = useMemo(() => {
     if (!clientSearch.trim()) return clients;
     const q = clientSearch.toLowerCase();
     return clients.filter(
       (c) =>
         (c.name || "").toLowerCase().includes(q) ||
-        (c.email || "").toLowerCase().includes(q),
+        (c.email || "").toLowerCase().includes(q) ||
+        (c.category_name || "").toLowerCase().includes(q),
     );
   }, [clients, clientSearch]);
 
-  // Check if current recipe is already prescribed to selected client
+  const toggleAllVisible = () => {
+    const visibleIds = filteredClients.map((c) => c.id);
+    if (visibleIds.length === 0) return;
+    setSelectedClientIds((prev) => {
+      const prevSet = new Set(prev);
+      const allVisibleSelected = visibleIds.every((id) => prevSet.has(id));
+      if (allVisibleSelected) {
+        return prev.filter((id) => !visibleIds.includes(id));
+      }
+      const next = [...prev];
+      for (const id of visibleIds) {
+        if (!prevSet.has(id)) next.push(id);
+      }
+      return next;
+    });
+  };
+
+  // Check if all currently selected clients already have this recipe prescribed
   const isAlreadyPrescribed = useMemo(() => {
-    return prescriptions.some(
-      (p) => p.recipeId === recipe.id && p.clientId === selectedClientId,
+    if (selectedClients.length === 0) return false;
+    return selectedClients.every((c) =>
+      prescriptions.some((p) => p.recipeId === recipe.id && p.clientId === c.id),
     );
-  }, [prescriptions, recipe.id, selectedClientId]);
+  }, [prescriptions, recipe.id, selectedClients]);
 
   // Generate customized WhatsApp / share text
   useEffect(() => {
-    const firstName = (selectedClient.name || "there").split(" ")[0];
+    const greetingName =
+      selectedClients.length === 1
+        ? (primaryClient?.name || "there").split(" ")[0]
+        : "there";
     const calText = recipe.calories ? `• Caloric Density: ~${recipe.calories} kcal / serving\n` : "";
     const durText = recipe.duration ? `• Time to Prepare: ${recipe.duration} mins\n` : "";
     const catLabel =
@@ -187,7 +287,7 @@ export default function ShareRecipeModal({
           .join("\n")}${recipe.ingredients.split("\n").filter(Boolean).length > 4 ? "\n• ...and more" : ""}\n`
       : "";
 
-    const msg = `Hi ${firstName}! 🌿
+    const msg = `Hi ${greetingName}! 🌿
 
 I have prescribed this personalized resource for your ChatHeal care plan:
 
@@ -203,38 +303,41 @@ Stay consistent and let me know how you feel! 💚
 – Dietitian Sujitha C. | ChatHeal Wellness`;
 
     setMessageText(msg);
-  }, [selectedClient, recipe, selectedMeal, selectedFrequency, customNote]);
+  }, [selectedClients.length, primaryClient, recipe, selectedMeal, selectedFrequency, customNote]);
 
   const handlePrescribe = () => {
-    const item: Prescription = {
-      id: "rx-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6),
+    if (selectedClients.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const items: Prescription[] = selectedClients.map((client, idx) => ({
+      id: "rx-" + Date.now() + "-" + idx + "-" + Math.random().toString(36).substring(2, 6),
       recipeId: recipe.id,
       recipeTitle: recipe.title,
       recipeImage: recipe.image || "/images/hero.jpg",
       recipeCalories: recipe.calories,
       recipeDuration: recipe.duration,
       recipeCategory: recipe.category,
-      clientId: selectedClient.id,
-      clientName: selectedClient.name,
-      clientEmail: selectedClient.email,
+      clientId: client.id,
+      clientName: client.name,
+      clientEmail: client.email,
       mealTarget: selectedMeal,
       frequency: selectedFrequency,
       note: customNote || "Prescribed by Dietitian Sujitha for " + selectedMeal,
-      assignedAt: new Date().toISOString(),
-    };
+      assignedAt: nowIso,
+    }));
 
-    const updated = savePrescription(item);
+    const updated = savePrescriptions(items);
     setPrescriptions(updated);
     setPrescribedSuccess(true);
     setTimeout(() => setPrescribedSuccess(false), 3500);
 
     if (onPrescribeSuccess) {
-      onPrescribeSuccess(selectedClient.id, selectedClient.name, recipe.title);
+      onPrescribeSuccess(selectedClients.length, recipientSummary, recipe.title);
     }
   };
 
   const handleWhatsAppSend = () => {
-    // Auto-record prescription when sharing
+    if (selectedClients.length === 0) return;
+    // Auto-record prescription for all selected clients when sharing
     handlePrescribe();
 
     const url = `https://wa.me/?text=${encodeURIComponent(messageText)}`;
@@ -300,26 +403,101 @@ Stay consistent and let me know how you feel! 💚
           </div>
         </div>
 
-        {/* Step 1: Select Target Client */}
+        {/* Step 1: Select Categories & Target Clients (Multi-Select) */}
         <div className="lux-share-section">
           <div className="lux-share-section-header">
             <span className="lux-step-num">1</span>
-            <div>
-              <h4 className="lux-share-section-title">Select Target Client</h4>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                <h4 className="lux-share-section-title">Select Care Category or Clients</h4>
+                <div className="lux-client-selection-toolbar">
+                  <span className="lux-selected-count-badge">
+                    <Users size={12} />
+                    <span>
+                      {selectedClients.length} {selectedClients.length === 1 ? "client" : "clients"} selected
+                    </span>
+                  </span>
+                  {clients.length > 0 && (
+                    <button
+                      type="button"
+                      className="lux-select-toggle-btn"
+                      onClick={toggleAllVisible}
+                    >
+                      {filteredClients.length > 0 &&
+                      filteredClients.every((c) => selectedClientIds.includes(c.id))
+                        ? "Deselect All"
+                        : "Select All"}
+                    </button>
+                  )}
+                  {selectedClientIds.length > 0 && (
+                    <button
+                      type="button"
+                      className="lux-select-toggle-btn muted"
+                      onClick={() => setSelectedClientIds([])}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
               <p className="lux-share-section-caption">
-                Choose who will receive this tailored dietary protocol
+                Pick one or more categories to include every member in that group, or select multiple clients individually
               </p>
             </div>
           </div>
 
+          {/* Category Quick-Select Pills */}
+          {categoryGroups.length > 0 && (
+            <div className="lux-category-select-wrap">
+              <div className="lux-category-select-label">
+                <Layers size={13} />
+                <span>Quick Select by Category:</span>
+              </div>
+              <div className="lux-category-pills-grid">
+                {categoryGroups.map((cat) => {
+                  const hasMembers = cat.memberIds.length > 0;
+                  const allSelected =
+                    hasMembers &&
+                    cat.memberIds.every((id) => selectedClientIds.includes(id));
+                  const partialSelected =
+                    hasMembers &&
+                    !allSelected &&
+                    cat.memberIds.some((id) => selectedClientIds.includes(id));
+                  return (
+                    <button
+                      key={cat.id || cat.name}
+                      type="button"
+                      disabled={!hasMembers}
+                      className={`lux-category-pill ${allSelected ? "active" : partialSelected ? "partial" : ""}`}
+                      onClick={() => toggleCategory(cat.memberIds)}
+                      title={
+                        hasMembers
+                          ? `${allSelected ? "Deselect" : "Select"} all ${cat.memberIds.length} member${cat.memberIds.length > 1 ? "s" : ""} in ${cat.name}`
+                          : `No enrolled members in ${cat.name}`
+                      }
+                    >
+                      <span className="lux-cat-pill-check">
+                        {allSelected && <Check size={11} strokeWidth={3} />}
+                      </span>
+                      <span className="lux-cat-pill-name">{cat.name}</span>
+                      <span className="lux-cat-pill-count">
+                        {cat.memberIds.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="lux-client-picker-wrap">
-            {/* Quick search if > 3 clients */}
+            {/* Quick search if > 2 clients */}
             {clients.length > 2 && (
               <div className="lux-client-search-bar">
                 <Search size={14} style={{ color: "#94a3b8" }} />
                 <input
                   type="text"
-                  placeholder="Filter client by name..."
+                  placeholder="Filter client or category by name..."
                   value={clientSearch}
                   onChange={(e) => setClientSearch(e.target.value)}
                 />
@@ -337,7 +515,7 @@ Stay consistent and let me know how you feel! 💚
 
             <div className="lux-clients-select-grid">
               {filteredClients.map((c) => {
-                const isSelected = c.id === selectedClientId;
+                const isSelected = selectedClientIds.includes(c.id);
                 const avatar = resolveClientAvatar({
                   id: c.id,
                   name: c.name,
@@ -353,7 +531,7 @@ Stay consistent and let me know how you feel! 💚
                     key={c.id}
                     type="button"
                     className={`lux-client-select-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => setSelectedClientId(c.id)}
+                    onClick={() => toggleClient(c.id)}
                   >
                     <div className="lux-client-card-left">
                       <div className="lux-client-avatar-wrapper">
@@ -371,6 +549,9 @@ Stay consistent and let me know how you feel! 💚
                         <span className="lux-client-goal">
                           Target: {Math.round(c.goal || 2000).toLocaleString()} kcal
                         </span>
+                        {c.category_name && (
+                          <span className="lux-client-cat-chip">{c.category_name}</span>
+                        )}
                       </div>
                     </div>
 
@@ -380,7 +561,7 @@ Stay consistent and let me know how you feel! 💚
                           <Check size={10} /> Prescribed
                         </span>
                       )}
-                      <div className={`lux-radio-check ${isSelected ? "checked" : ""}`}>
+                      <div className={`lux-radio-check multi ${isSelected ? "checked" : ""}`}>
                         {isSelected && <Check size={12} strokeWidth={3} />}
                       </div>
                     </div>
@@ -398,7 +579,7 @@ Stay consistent and let me know how you feel! 💚
             <div>
               <h4 className="lux-share-section-title">Prescription Schedule &amp; Meal Slot</h4>
               <p className="lux-share-section-caption">
-                Specify when and how often {selectedClient.name} should include this
+                Specify when and how often {selectedClients.length === 1 ? primaryClient?.name : `${selectedClients.length || "selected"} clients`} should include this
               </p>
             </div>
           </div>
@@ -449,7 +630,7 @@ Stay consistent and let me know how you feel! 💚
             <div>
               <h4 className="lux-share-section-title">Personalized Dietary Guidance</h4>
               <p className="lux-share-section-caption">
-                Customize clinician notes sent directly to {selectedClient.name}
+                Customize clinician notes sent directly to {recipientSummary}
               </p>
             </div>
           </div>
@@ -458,7 +639,7 @@ Stay consistent and let me know how you feel! 💚
             <textarea
               className="lux-share-textarea"
               rows={3}
-              placeholder={`Add specific advice for ${selectedClient.name} (e.g. "Take with 2 glasses of water. Avoid adding table salt.")`}
+              placeholder={`Add specific advice for ${selectedClients.length === 1 ? primaryClient?.name : "selected clients"} (e.g. "Take with 2 glasses of water. Avoid adding table salt.")`}
               value={customNote}
               onChange={(e) => setCustomNote(e.target.value)}
             />
@@ -474,7 +655,7 @@ Stay consistent and let me know how you feel! 💚
                 </span>
               </div>
               <span className="lux-preview-recipient">
-                To: {selectedClient.name}
+                To: {recipientSummary}
               </span>
             </div>
             <pre className="lux-message-pre">{messageText}</pre>
@@ -488,7 +669,9 @@ Stay consistent and let me know how you feel! 💚
             <div>
               <strong>Prescription Assigned Successfully!</strong>
               <p>
-                "{recipe.title}" is now added to <strong>{selectedClient.name}</strong>'s personalized client portal.
+                &ldquo;{recipe.title}&rdquo; is now added to{" "}
+                <strong>{recipientSummary}</strong>
+                {selectedClients.length === 1 ? "'s personalized client portal." : "' personalized client portals."}
               </p>
             </div>
           </div>
@@ -571,19 +754,25 @@ Stay consistent and let me know how you feel! 💚
             <button
               type="button"
               className="lux-btn-assign-portal"
+              disabled={selectedClients.length === 0}
               onClick={handlePrescribe}
             >
               <CheckCircle2 size={15} />
               <span>
-                {isAlreadyPrescribed ? "Update Prescription" : "Prescribe to Portal"}
+                {selectedClients.length === 0
+                  ? "Select Client(s) First"
+                  : isAlreadyPrescribed
+                    ? `Update Prescription${selectedClients.length > 1 ? ` (${selectedClients.length})` : ""}`
+                    : `Prescribe to ${selectedClients.length > 1 ? `${selectedClients.length} Clients` : "Portal"}`}
               </span>
             </button>
 
             <button
               type="button"
               className="lux-whatsapp-btn"
+              disabled={selectedClients.length === 0}
               onClick={handleWhatsAppSend}
-              title={`Send directly to ${selectedClient.name} on WhatsApp`}
+              title={`Send directly to ${recipientSummary} on WhatsApp`}
             >
               <WhatsAppIcon size={18} fullColor={false} />
               <span>Send via WhatsApp</span>

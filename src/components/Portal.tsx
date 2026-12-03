@@ -761,9 +761,10 @@ export default function Portal({
           <ShareRecipeModal
             recipe={selected}
             clients={clients}
+            categories={dietCategories}
             onClose={() => setModal("")}
-            onPrescribeSuccess={(clientId, clientName, recipeTitle) => {
-              setNotice(`Prescribed "${recipeTitle}" to ${clientName} successfully!`);
+            onPrescribeSuccess={(count, summaryLabel, recipeTitle) => {
+              setNotice(`Prescribed "${recipeTitle}" to ${summaryLabel} (${count} client${count > 1 ? "s" : ""}) successfully!`);
             }}
           />
         )}
