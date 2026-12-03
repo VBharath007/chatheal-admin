@@ -45,9 +45,27 @@ export default function AuthScreen({
     setError("");
     setForgotNotice(false);
     if (mode === "signup") {
-      setError(
-        "Direct registration is closed. Please ask your practice lead for an invitation.",
-      );
+      if (admin) {
+        setError(
+          "Coach accounts cannot be created here. Please sign in with your Coach account, or sign up as a client on the Chat Heal website.",
+        );
+        return;
+      }
+      setBusy(true);
+      try {
+        const u = await api("/auth/register", "POST", {
+          name: fullName.trim(),
+          email: email.trim(),
+          password,
+        });
+        sessionStorage.removeItem(sessionKey);
+        setDemo(false);
+        setUser(u);
+      } catch (err) {
+        setError((err as Error).message || "Could not create account.");
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     setBusy(true);
@@ -225,7 +243,7 @@ export default function AuthScreen({
                   <span className="lux-checkbox-custom">
                     {rememberMe && <Check size={12} strokeWidth={3} />}
                   </span>
-                  <span>Remember workstation</span>
+                  <span>Keep me signed in</span>
                 </label>
 
                 <button
@@ -248,7 +266,7 @@ export default function AuthScreen({
             {forgotNotice && (
               <div className="lux-auth-alert-info" role="status">
                 <span>
-                  Please contact your ChatHeal practice administrator to reset your password, or update it anytime inside <strong>Account Settings</strong> once signed in.
+                  Please contact the Chat Heal site owner to reset your password, or change it anytime inside <strong>Settings</strong> once signed in.
                 </span>
               </div>
             )}
@@ -259,7 +277,7 @@ export default function AuthScreen({
               className="lux-auth-submit-btn"
               disabled={busy}
             >
-              <span>{busy ? "Logging in..." : mode === "signin" ? "Login" : "Create Account"}</span>
+              <span>{busy ? "Signing in..." : mode === "signin" ? "Sign In" : "Create Account"}</span>
               <ArrowRight size={18} className="lux-btn-arrow" />
             </button>
 
@@ -278,17 +296,21 @@ export default function AuthScreen({
             </button>
           </form>
 
-          {/* Toggle Register / Login */}
+          {/* Footer Guidance / Registration Toggle */}
           <div className="lux-auth-footer-prompt">
-            {mode === "signin" ? (
+            {admin ? (
               <span>
-                Don&apos;t have an invitation?{" "}
+                Coach &amp; Admin access only. New clients can register on the Chat Heal client website.
+              </span>
+            ) : mode === "signin" ? (
+              <span>
+                New to Chat Heal?{" "}
                 <button
                   type="button"
                   className="lux-auth-toggle-btn"
                   onClick={() => changeMode("signup")}
                 >
-                  Register
+                  Create an account
                 </button>
               </span>
             ) : (
