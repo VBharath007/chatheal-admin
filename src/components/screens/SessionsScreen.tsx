@@ -79,14 +79,14 @@ export default function SessionsScreen() {
               <span className="lux-sessions-badge">
                 <span className="lux-sessions-live-pulse" />
                 <HeartPulse size={12} />
-                TELEHEALTH VIRTUAL CLINIC ACTIVE &bull;  1-ON-1 SESSIONS
+                LIVE VIDEO ROOM &bull; 1-ON-1 CALLS
               </span>
               <h1 className="lux-sessions-title">
-                <span className="lux-title-navy">High-Definition</span>{" "}
-                <span className="lux-title-botanical">Clinical Consultations.</span>
+                <span className="lux-title-navy">1-on-1</span>{" "}
+                <span className="lux-title-botanical">Video Sessions.</span>
               </h1>
               <p className="lux-sessions-desc">
-                Schedule one-to-one video consultations with your clients and real-time dietary review.
+                Schedule 1-on-1 video calls with your clients and review their daily meals together.
               </p>
               <div className="lux-sessions-hero-actions">
                 {admin && (
@@ -95,7 +95,7 @@ export default function SessionsScreen() {
                     onClick={() => open("live", { minutes: 30 })}
                   >
                     <Plus size={16} />
-                    <span>Schedule Consultation</span>
+                    <span>Schedule Video Call</span>
                   </button>
                 )}
               </div>
@@ -114,21 +114,21 @@ export default function SessionsScreen() {
           <div className="lux-telehealth-telemetry">
             <div className="lux-telemetry-items">
               <span className="lux-telemetry-badge active">
-                <CheckCircle2 size={15} /> Video &amp; Audio Operational
+                <CheckCircle2 size={15} /> Video &amp; Audio Ready
               </span>
               <span className="lux-telemetry-badge">
-                <Camera size={14} /> 1080p HD Video
+                <Camera size={14} /> Clear HD Video
               </span>
               <span className="lux-telemetry-badge">
-                <Mic size={14} /> Noise Suppression Active
+                <Mic size={14} /> Clear Mic Audio
               </span>
               <span className="lux-telemetry-badge">
-                <ShieldCheck size={14} style={{ color: "var(--text-0284c7)" }} /> End-to-End Encrypted
+                <ShieldCheck size={14} style={{ color: "var(--text-0284c7)" }} /> Private &amp; Secure
               </span>
             </div>
             <div className="lux-telemetry-latency">
-              <span>Average WebRTC Latency:</span>
-              <strong>18ms</strong>
+              <span>Connection Status:</span>
+              <strong>Fast</strong>
             </div>
           </div>
 

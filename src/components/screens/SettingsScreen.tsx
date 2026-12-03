@@ -378,26 +378,25 @@ export default function SettingsScreen() {
               <ShieldCheck size={28} />
             </div>
 
-            <span className="eyebrow">GOVERNANCE & PRIVACY</span>
-            <h2>Clinical Security & Client Protection Standards</h2>
+            <span className="eyebrow">PRIVACY &amp; SAFETY</span>
+            <h2>Client Data &amp; Account Security</h2>
 
             <p>
-              <strong>Confidential Client Records:</strong> All nutritional
-              logs, medical goals, consultation notes, and video rooms are
-              segregated and protected with role-based access rules.
+              <strong>Private Client Details:</strong> All client food diaries,
+              health goals, call notes, and video rooms are kept private and
+              accessible only to authorized accounts.
             </p>
 
             <p>
-              <strong>Prescribed Caloric Targets:</strong> Nutritional
-              recommendations and macro distributions are locked to licensed
-              coach approval, preventing automated or unverified dietary
-              extremes.
+              <strong>Coach-Set Calorie Goals:</strong> Client daily calorie and
+              nutrient targets are managed directly by you, keeping every meal
+              plan safe and accurate.
             </p>
 
             <p>
-              <strong>Telehealth Security:</strong> Video consultation streams
-              use encrypted peer-to-peer WebRTC channels with zero intermediate
-              server media recording.
+              <strong>Private Video Calls:</strong> Live video calls connect
+              directly and privately with your clients without saving call
+              recordings on the server.
             </p>
 
             <div

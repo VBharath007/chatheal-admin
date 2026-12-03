@@ -252,20 +252,20 @@ export default function ShareRecipeModal({
       selectedClients.length === 1
         ? (primaryClient?.name || "there").split(" ")[0]
         : "there";
-    const calText = recipe.calories ? `• Caloric Density: ~${recipe.calories} kcal / serving\n` : "";
-    const durText = recipe.duration ? `• Time to Prepare: ${recipe.duration} mins\n` : "";
+    const calText = recipe.calories ? `• Calories: ~${recipe.calories} kcal / serving\n` : "";
+    const durText = recipe.duration ? `• Preparation Time: ${recipe.duration} mins\n` : "";
     const catLabel =
       recipe.category === "Recipe"
-        ? "Clinical Nutrition Protocol"
+        ? "Healthy Recipe"
         : recipe.category === "Movement"
-          ? "Therapeutic Movement Guide"
-          : "Mindfulness & Sleep Ritual";
+          ? "Exercise Guide"
+          : "Wellness Tip";
 
     const defaultClinicalNote = customNote.trim()
       ? customNote
       : recipe.category === "Recipe"
-        ? `Prescribed for your ${selectedMeal} meal. This recipe delivers balanced macronutrients and high micronutrient bioavailability to optimize metabolic health and steady blood sugar.`
-        : `Prescribed for your daily routine. Practice with calm, rhythmic pacing to support autonomic nervous system recovery.`;
+        ? `Suggested for your ${selectedMeal} meal. This recipe is balanced to keep your energy steady and support healthy blood sugar.`
+        : `Suggested for your daily routine. Follow gently at your own pace to relax and feel better.`;
 
     const ingredientsExcerpt = recipe.ingredients
       ? `\n*What you'll need:*\n${recipe.ingredients
@@ -278,18 +278,18 @@ export default function ShareRecipeModal({
 
     const msg = `Hi ${greetingName}! 🌿
 
-I have prescribed this personalized resource for your ChatHeal care plan:
+I have shared this resource for your Chat Heal care plan:
 
 🥗 *${recipe.title}* (${catLabel})
-• Recommended Schedule: *${selectedMeal}* (${selectedFrequency})
+• Best Time: *${selectedMeal}* (${selectedFrequency})
 ${calText}${durText}
-*Clinical Dietary Note:*
+*Coach Note:*
 ${defaultClinicalNote}
 ${ingredientsExcerpt}
-✨ You can view the full interactive ingredients, instructions, and nutrient breakdown directly in your ChatHeal Client Portal.
+✨ You can view all ingredients and step-by-step details inside your Chat Heal Client Portal.
 
 Stay consistent and let me know how you feel! 💚
-– Dietitian Sujitha C. | ChatHeal Wellness`;
+– Dietitian Sujitha C. | Chat Heal Wellness`;
 
     setMessageText(msg);
   }, [selectedClients.length, primaryClient, recipe, selectedMeal, selectedFrequency, customNote]);

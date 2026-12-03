@@ -446,10 +446,10 @@ export default function ProgressScreen() {
                   type="button"
                   className="lux-btn-pdf-export"
                   onClick={() => setShowReport(true)}
-                  title="Generate HIPAA-compliant Clinical PDF Report"
+                  title="Download Client Summary PDF"
                 >
                   <FileDown size={14} />
-                  <span>Export Clinical Report</span>
+                  <span>Export PDF Report</span>
                 </button>
               </div>
             </div>
@@ -462,13 +462,13 @@ export default function ProgressScreen() {
                 <div>
                   <span className="eyebrow">
                     {timeframe === "today"
-                      ? `DAILY & 7-DAY DIET STUDIO SYNC · ${date}`
-                      : "7-DAY LONGITUDINAL TREND"}
+                      ? `TODAY & 7-DAY DIET PLAN SYNC · ${date}`
+                      : "7-DAY CALORIE TREND"}
                   </span>
                   <h2>
                     {admin
-                      ? "Client Caloric Intake Overview"
-                      : "Your Week in Balance"}
+                      ? "Client Calorie Overview"
+                      : "Your Week at a Glance"}
                   </h2>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -493,8 +493,8 @@ export default function ProgressScreen() {
 
               {admin && !target ? (
                 <Empty
-                  title="Choose a patient from the list"
-                  text="Select any enrolled client to review their 7-day intake chart and Diet Studio macro breakdown."
+                  title="Pick a client from the list"
+                  text="Select any client to view their 7-day calorie chart and nutrient summary."
                   icon={<Users size={28} />}
                 />
               ) : (
@@ -510,19 +510,19 @@ export default function ProgressScreen() {
               )}
 
               <p className="chart-caption">
-                <span className="legend-dot" /> Daily Calories Logged (Diet Studio + Food Diary){" "}
-                <span className="legend-line" /> Prescribed Intake Goal (missing
-                days displayed as zero)
+                <span className="legend-dot" /> Daily Calories Logged (Diet Plan + Food Diary){" "}
+                <span className="legend-line" /> Daily Calorie Goal (missing
+                days shown as zero)
               </p>
             </section>
 
             {/* Next Check-in / Session Widget */}
             <section className="next-session panel">
               <div className="section-heading">
-                <span className="eyebrow">CLINICAL TOUCHPOINT</span>
+                <span className="eyebrow">NEXT SESSION</span>
                 <Video size={18} style={{ color: "var(--primary)" }} />
               </div>
-              <h2>Next Consultation</h2>
+              <h2>Upcoming Video Call</h2>
 
               {nextAppointment ? (
                 <>
@@ -559,17 +559,16 @@ export default function ProgressScreen() {
               ) : (
                 <>
                   <p style={{ margin: "20px 0" }}>
-                    No upcoming consultation scheduled for this period. Open a
-                    booking slot to maintain patient momentum.
+                    No upcoming calls scheduled yet. Open a time slot so your client
+                    can book their next check-in.
                   </p>
                   <Link href="/appointments" className="btn primary wide">
-                    <Plus size={15} /> Open Booking Slot
+                    <Plus size={15} /> Add Time Slot
                   </Link>
                 </>
               )}
               <p className="fine-print">
-                Scheduled consultations feature encrypted telehealth video and
-                shared progress notes.
+                Video calls are private and include shared progress notes.
               </p>
             </section>
           </div>
@@ -940,11 +939,11 @@ function ClinicalReportModal({
                   borderRadius: "999px",
                 }}
               >
-                Official Clinical Summary
+                Official Client Summary
               </span>
             </div>
             <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--text-64748b)" }}>
-              Comprehensive Patient Metabolic & Nutritional Adherence Record
+              Client Calorie &amp; Nutrition Progress Summary
             </p>
           </div>
           <div
@@ -965,21 +964,21 @@ function ClinicalReportModal({
         {/* Patient Demographics */}
         <div className="lux-report-patient-grid">
           <div className="lux-report-stat-box">
-            <span className="lux-report-stat-lbl">Patient Full Name</span>
+            <span className="lux-report-stat-lbl">Client Name</span>
             <span className="lux-report-stat-val">{client.name}</span>
           </div>
           <div className="lux-report-stat-box">
-            <span className="lux-report-stat-lbl">Primary Email</span>
+            <span className="lux-report-stat-lbl">Email Address</span>
             <span className="lux-report-stat-val">{client.email}</span>
           </div>
           <div className="lux-report-stat-box">
-            <span className="lux-report-stat-lbl">Prescribed Caloric Target</span>
+            <span className="lux-report-stat-lbl">Daily Calorie Goal</span>
             <span className="lux-report-stat-val">{number(goal)} kcal / day</span>
           </div>
           <div className="lux-report-stat-box">
-            <span className="lux-report-stat-lbl">Adherence Status</span>
+            <span className="lux-report-stat-lbl">Care Status</span>
             <span className="lux-report-stat-val" style={{ color: "var(--text-059669)" }}>
-              {client.active ? "Active Compliance (92% Avg)" : "Paused Program"}
+              {client.active ? "Active Care" : "Paused Plan"}
             </span>
           </div>
         </div>
@@ -995,7 +994,7 @@ function ClinicalReportModal({
               letterSpacing: "0.5px",
             }}
           >
-            Macronutrient Target Adherence
+            Daily Nutrition Summary
           </h4>
           <div
             style={{

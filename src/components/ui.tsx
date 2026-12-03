@@ -60,7 +60,7 @@ export function Empty({
 
 export function Modal({
   title,
-  eyebrow = "CLINICAL WORKSPACE",
+  eyebrow = "COACH WORKSPACE",
   close,
   children,
   className = "",

@@ -81,25 +81,25 @@ export default function PackagesScreen() {
     id: `pkg-${Date.now()}`,
     slug: "custom-package",
     title: "",
-    eyebrow: "BESPOKE CARE",
+    eyebrow: "CUSTOM CARE",
     period: "3 Month Package",
-    durationLabel: "90-Day Guided Plan",
+    durationLabel: "3 Months Guided Plan",
     durationDays: 90,
     price: 6000,
     effectiveMonthly: 2000,
     badge: "SPECIAL OFFER",
     popular: false,
     featured: false,
-    tagline: "Tailored nutritional care with dedicated dietitian mentorship.",
+    tagline: "Personal diet plan with direct support from your dietitian.",
     description:
-      "A clinical nutrition partnership designed to calibrate sustainable eating habits and long-term vitality.",
+      "A 3-month guided nutrition plan to help you build healthy daily eating habits.",
     image: "/images/greens.jpg",
     accent: "sage",
     features: [
-      "1-on-1 Clinical Video Consultation with Sujitha",
-      "Personalized Daily Macro & Calorie Framework",
-      "Weekly Food Diary Audits & Calibrations",
-      "WhatsApp Coach Mentorship (Mon–Fri)",
+      "1-on-1 Video Calls with Sujitha",
+      "Personal Daily Calorie & Meal Plan",
+      "Weekly Food Diary Reviews & Updates",
+      "WhatsApp Coach Support (Mon–Fri)",
     ],
     status: "active",
   };
@@ -595,11 +595,11 @@ export default function PackagesScreen() {
           <Store size={26} strokeWidth={1.8} />
         </div>
         <div>
-          <h3>A considered client shopping & enrollment experience.</h3>
+          <h3>Easy package setup for your clients.</h3>
           <p>
-            The public store integrates direct package selection: Yearly (₹20,000), 6-Month (₹12,000),
-            and Per Month (₹3,000). Local draft updates remain isolated to this clinical workstation
-            until reviewed and committed.
+            Clients can choose directly from Yearly (₹20,000), 6-Month (₹12,000),
+            and Monthly (₹3,000) plans. Local edits stay saved here until you publish them.
+            {" "}
           </p>
         </div>
       </div>

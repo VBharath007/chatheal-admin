@@ -58,15 +58,15 @@ export default function AppointmentsScreen() {
             <div className="lux-appointments-hero-content">
               <span className="lux-appointments-badge">
                 <Leaf size={13} />
-                CLINICAL PRACTICE SCHEDULE &bull; APPOINTMENTS &amp; SESSIONS
+                COACH SCHEDULE &bull; APPOINTMENTS &amp; CALLS
               </span>
               <h1 className="lux-appointments-title">
-                <span className="lux-brand-green">Patient Appointments</span>{" "}
-                <span className="lux-brand-blue">&amp; Care Schedule.</span>
+                <span className="lux-brand-green">Client Appointments</span>{" "}
+                <span className="lux-brand-blue">&amp; Time Slots.</span>
               </h1>
               <p className="lux-appointments-desc">
-                Publish clinical availability slots, oversee confirmed patient check-ins,
-                and manage one-on-one consultation timelines seamlessly with automatic timezone conversion.
+                Add free time slots, check confirmed client bookings,
+                and manage 1-on-1 calls easily in your local timezone.
               </p>
               <div className="lux-appointments-hero-actions">
                 {admin && (
@@ -75,7 +75,7 @@ export default function AppointmentsScreen() {
                     onClick={() => open("slot", { minutes: 30 })}
                   >
                     <Plus size={16} />
-                    <span>Publish Availability Slot</span>
+                    <span>Add Time Slot</span>
                   </button>
                 )}
                 <div className="lux-hero-chips">

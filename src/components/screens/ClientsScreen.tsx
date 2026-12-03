@@ -438,7 +438,7 @@ export default function ClientsScreen() {
                 <Users size={68} />
               </div>
               <div className="lux-stat-header">
-                <span className="lux-stat-label">Total Roster</span>
+                <span className="lux-stat-label">Total Clients</span>
                 <div className="lux-stat-icon-squircle lux-stat-icon-blue">
                   <Users size={22} strokeWidth={2.4} />
                 </div>
@@ -446,7 +446,7 @@ export default function ClientsScreen() {
               <div className="lux-stat-body">
                 <strong className="lux-stat-val">{clients.length}</strong>
                 <span className="lux-stat-badge lux-badge-blue">
-                  <ShieldCheck size={11} /> 100% Retained
+                  <ShieldCheck size={11} /> Enrolled
                 </span>
               </div>
               <small className="lux-stat-caption">Registered client accounts</small>
@@ -457,7 +457,7 @@ export default function ClientsScreen() {
                 <UserCheck size={68} />
               </div>
               <div className="lux-stat-header">
-                <span className="lux-stat-label">Active Engagement</span>
+                <span className="lux-stat-label">Active Clients</span>
                 <div className="lux-stat-icon-squircle lux-stat-icon-emerald">
                   <UserCheck size={22} strokeWidth={2.4} />
                 </div>
@@ -467,7 +467,7 @@ export default function ClientsScreen() {
                   {activeCount}
                 </strong>
                 <span className="lux-stat-badge lux-badge-emerald">
-                  <span className="lux-stat-live-pulse" /> Live Care
+                  <span className="lux-stat-live-pulse" /> Active Now
                 </span>
               </div>
               <small className="lux-stat-caption">
@@ -480,7 +480,7 @@ export default function ClientsScreen() {
                 <Clock size={68} />
               </div>
               <div className="lux-stat-header">
-                <span className="lux-stat-label">Paused Accounts</span>
+                <span className="lux-stat-label">Paused Clients</span>
                 <div className="lux-stat-icon-squircle lux-stat-icon-slate">
                   <Clock size={22} strokeWidth={2.4} />
                 </div>
@@ -494,9 +494,9 @@ export default function ClientsScreen() {
                 >
                   {clients.length - activeCount}
                 </strong>
-                <span className="lux-stat-badge lux-badge-slate">Standby</span>
+                <span className="lux-stat-badge lux-badge-slate">Paused</span>
               </div>
-              <small className="lux-stat-caption">Clients on medical pause</small>
+              <small className="lux-stat-caption">Clients currently on break</small>
             </div>
           </div>
 
@@ -953,7 +953,7 @@ export default function ClientsScreen() {
                       letterSpacing: "0.5px",
                     }}
                   >
-                    1-Click Clinical Message Templates
+                    Quick Message Templates
                   </span>
                   <div
                     className="lux-template-pills-row"
@@ -964,7 +964,7 @@ export default function ClientsScreen() {
                       className={`lux-template-pill-chip ${activeTemplate === "care" ? "active" : ""}`}
                       onClick={() => setTemplate("care", selectedWhatsAppClient)}
                     >
-                      🩺 Care Plan Touchpoint
+                      🩺 Diet Plan Check-in
                     </button>
                     <button
                       type="button"
@@ -973,7 +973,7 @@ export default function ClientsScreen() {
                         setTemplate("telehealth", selectedWhatsAppClient)
                       }
                     >
-                      📅 Consultation Link
+                      📅 Video Call Link
                     </button>
                     <button
                       type="button"

@@ -186,15 +186,14 @@ export default function OverviewScreen() {
             <span className="badge-leaf-circle">
               <Leaf size={13} />
             </span>
-            <span>CLINICAL PRACTICE WORKSPACE</span>
+            <span>COACH WORKSPACE</span>
           </div>
           <h2 className="ad-welcome-title">
-            <span className="lux-brand-green">Your practice,</span>{" "}
-            <span className="lux-brand-blue">thoughtfully connected.</span>
+            <span className="lux-brand-green">Your clients &amp; plans,</span>{" "}
+            <span className="lux-brand-blue">all in one place.</span>
           </h2>
           <p className="ad-welcome-desc">
-            A clear, focused view of the people, conversations, and small steps
-            that matter in your care practice.
+            Easily manage your clients, daily meal logs, and upcoming video calls.
           </p>
 
           <div className="lux-hero-actions-clean">
@@ -562,8 +561,8 @@ export default function OverviewScreen() {
                     </span>
                     <span>
                       {selectedAppt.id === upcoming[0]?.id
-                        ? "WAITING ROOM ACTIVE"
-                        : "SCHEDULED TELEHEALTH"}
+                        ? "READY FOR CALL"
+                        : "UPCOMING VIDEO CALL"}
                     </span>
                   </div>
                   {/* <div className="lux-hud-badge-specs">

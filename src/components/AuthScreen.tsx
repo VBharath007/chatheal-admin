@@ -109,9 +109,9 @@ export default function AuthScreen({
             />
           </div>
           <div className="lux-auth-brand-text">
-            <span className="lux-auth-brand-name">ChatHeal</span>
+            <span className="lux-auth-brand-name">Chat Heal</span>
             <span className="lux-auth-brand-subtitle">
-              Clinical Practice Suite
+              Coach Workspace
             </span>
           </div>
         </div>
@@ -121,16 +121,16 @@ export default function AuthScreen({
           {/* Card Eyebrow Pill */}
           <div className="lux-auth-eyebrow">
             <Leaf size={12} className="lux-sparkle-icon" />
-            <span>PRACTITIONER EXECUTIVE ACCESS</span>
+            <span>COACH SIGN IN</span>
           </div>
 
           <h1 className="lux-auth-heading">
-            {mode === "signin" ? "Login" : "Create Account"}
+            {mode === "signin" ? "Sign in" : "Create Account"}
           </h1>
           <p className="lux-auth-subtext">
             {mode === "signin"
-              ? "Access your evidence-based regimens, care packages, and telehealth clinic."
-              : "Create your clinical workspace credentials."}
+              ? "Manage your clients, diet plans, appointments, and video sessions."
+              : "Create your coach account details."}
           </p>
 
           <form onSubmit={submit} className="lux-auth-form">
@@ -308,7 +308,7 @@ export default function AuthScreen({
           {/* Security Assurance */}
           <div className="lux-auth-trust-badge">
             <ShieldCheck size={14} style={{ color: "#10b981", flexShrink: 0 }} />
-            <span>End-to-end encrypted clinical practice workspace</span>
+            <span>Private and secure coach workspace</span>
           </div>
         </section>
       </div>

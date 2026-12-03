@@ -57,15 +57,14 @@ export default function DiscoverScreen() {
             <div className="lux-discovery-hero-content">
               <div className="lux-discovery-hero-badge">
                 <Award size={11} style={{ color: "var(--text-00ab66)" }} />
-                <span>CLINICAL PRACTICE RESOURCE SUITE</span>
+                <span>COACH RESOURCE LIBRARY</span>
               </div>
               <h2>
-                <span className="lux-brand-green">Evidence–Based Nutrition</span>{" "}
-                <span className="lux-brand-blue">&amp; Lifestyle Guides</span>
+                <span className="lux-brand-green">Healthy Food Guides</span>{" "}
+                <span className="lux-brand-blue">&amp; Lifestyle Tips</span>
               </h2>
               <p>
-                Curate, publish and prescribe evidence-based recipes,
-                therapeutic movement rituals, and mindful stress-reduction protocols for your client roster.
+                Create, update, and share healthy recipes, simple exercise guides, and daily relaxation tips with your clients.
               </p>
               {/* <div className="lux-discovery-hero-actions"> 
                 {admin && (

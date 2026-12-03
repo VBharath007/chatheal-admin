@@ -627,8 +627,8 @@ export default function Portal({
                 <div>
                   <span className="eyebrow lux-page-eyebrow">
                     {admin
-                      ? " EXECUTIVE CLINICAL WORKSPACE"
-                      : " PERSONAL WELLNESS SUITE"}
+                      ? " COACH WORKSPACE"
+                      : " MEMBER WORKSPACE"}
                   </span>
                   <h1>
                     {section === "clients" ? (
@@ -688,26 +688,26 @@ export default function Portal({
                     {(
                       {
                         assessments:
-                          "Review website wellness assessments, send return messages, and track paid clients.",
-                        diet: "Publish category plans and review daily food reports.",
+                          "View health forms sent from the website, reply to clients, and track paid signups.",
+                        diet: "Create weekly category meal plans and check daily client food reports.",
                         clients:
-                          "Manage client profiles, adjust daily caloric targets, and review personalized care.",
+                          "Manage your clients, update daily calorie goals, and view their health forms.",
                         discover:
-                          "Evidence-based nutrition guides, movement rituals, and wellness blueprints.",
+                          "Add and manage healthy recipes, exercise guides, and daily wellness tips.",
                         packages:
-                          "Curate signature care packages, pricing tiers, billing cycles, and bespoke clinical nutrition roadmaps.",
+                          "Create and update care packages, prices, and plan details.",
                         programmes:
-                          "Curate signature care packages, pricing tiers, billing cycles, and bespoke clinical nutrition roadmaps.",
+                          "Create and update care packages, prices, and plan details.",
                         appointments:
-                          "Manage published booking slots and client appointment requests.",
+                          "Add available time slots and manage client appointment bookings.",
                         sessions:
-                          "Schedule personal video conversations with your clients.",
+                          "Start or schedule 1-on-1 video calls with your clients.",
                         progress:
-                          "Deep-dive caloric logs, macronutrient balance, and longitudinal client adherence.",
+                          "View daily calorie logs, nutrients, and weekly client progress.",
                         settings:
-                          "Manage practitioner credentials, practice profile, and patient access controls.",
+                          "Manage your profile details, password, and account settings.",
                       } as Record<string, string>
-                    )[section] || "Your wellness journey, at your own pace."}
+                    )[section] || "Manage your wellness practice."}
                   </p>
                 </div>
                 <div className="page-heading-actions">
@@ -777,23 +777,23 @@ export default function Portal({
             eyebrow={
               ({
                 content: selected
-                  ? "RESOURCE ATELIER • EDIT"
-                  : "RESOURCE ATELIER • NEW INSPIRATION",
-                detail: "RESOURCE SPOTLIGHT",
-                client: "CLIENT ROSTER • ONBOARDING",
-                clientEdit: "CLIENT PROFILE • CLINICAL CARE",
-                booking: "PRACTICE CALENDAR • CONFIRMATION",
-                reschedule: "PRACTICE CALENDAR • RESCHEDULE",
-                cancel: "PRACTICE CALENDAR • CANCEL",
+                  ? "CONTENT LIBRARY • EDIT"
+                  : "CONTENT LIBRARY • ADD NEW",
+                detail: "RESOURCE DETAILS",
+                client: "CLIENTS • ADD NEW",
+                clientEdit: "CLIENT PROFILE • EDIT",
+                booking: "APPOINTMENTS • CONFIRM",
+                reschedule: "APPOINTMENTS • RESCHEDULE",
+                cancel: "APPOINTMENTS • CANCEL",
                 slot: selected
-                  ? "PRACTICE CALENDAR • EDIT AVAILABILITY"
-                  : "PRACTICE CALENDAR • ADD AVAILABILITY",
-                deleteSlot: "PRACTICE CALENDAR • REMOVE AVAILABILITY",
-                live: "TELEHEALTH SUITE • PERSONAL SESSION",
-                join: "LIVE CLINICAL SESSION",
-                food: "NUTRITION SUITE • DIARY LOG",
-                deleteContent: "RESOURCE ATELIER • ARCHIVE",
-              } as Record<string, string>)[modal] || "CLINICAL WORKSPACE"
+                  ? "TIME SLOTS • EDIT"
+                  : "TIME SLOTS • ADD NEW",
+                deleteSlot: "TIME SLOTS • REMOVE",
+                live: "LIVE VIDEO • NEW CALL",
+                join: "LIVE VIDEO CALL",
+                food: "FOOD DIARY • LOG MEAL",
+                deleteContent: "CONTENT LIBRARY • REMOVE",
+              } as Record<string, string>)[modal] || "COACH WORKSPACE"
             }
             title={
               (
