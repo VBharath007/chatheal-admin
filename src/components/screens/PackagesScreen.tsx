@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import {
   Pencil,
   Store,
@@ -20,12 +20,14 @@ import {
   AlertTriangle,
   Layers,
   Image as ImageIcon,
+  Upload,
 } from "lucide-react";
 import {
   defaultPackages,
   PackagePlan,
   money,
 } from "@/lib/catalog";
+import { processLocalImageUpload } from "@/lib/imageUpload";
 import { Modal, Field } from "../ui";
 import PackageEditorModal from "./PackageEditorModal";
 
@@ -46,6 +48,29 @@ export default function PackagesScreen() {
   const [deleteItem, setDeleteItem] = useState<PackagePlan | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [uploadTargetId, setUploadTargetId] = useState<string | null>(null);
+  const quickFileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleQuickCardImageUpload(file?: File | null) {
+    const pkgId = uploadTargetId;
+    setUploadTargetId(null);
+    if (!file || !pkgId) return;
+    try {
+      const processed = await processLocalImageUpload(file);
+      const next = items.map((p) =>
+        p.id === pkgId ? { ...p, image: processed.dataUrl } : p,
+      );
+      const target = items.find((p) => p.id === pkgId);
+      persist(
+        next,
+        `Uploaded new cover photo (${processed.sizeKb} KB) for "${target?.title || "Package"}".`,
+      );
+    } catch (err) {
+      setNotice((err as Error)?.message || "Could not upload image.");
+    } finally {
+      if (quickFileInputRef.current) quickFileInputRef.current.value = "";
+    }
+  }
 
   // Blank template for new packages
   const blankPackage: PackagePlan = {
@@ -93,11 +118,15 @@ export default function PackagesScreen() {
     }
   }, []);
 
-  // Save changes to localStorage
+  // Save changes to localStorage safely
   function persist(next: PackagePlan[], msg: string) {
-    setItems(next);
-    localStorage.setItem("chatheal-package-drafts", JSON.stringify(next));
-    setNotice(msg);
+    try {
+      localStorage.setItem("chatheal-package-drafts", JSON.stringify(next));
+      setItems(next);
+      setNotice(msg);
+    } catch {
+      setNotice("Browser storage is full — try a smaller image or remove unused drafts.");
+    }
   }
 
   // Filtered packages
@@ -345,6 +374,14 @@ export default function PackagesScreen() {
         </div>
       </div>
 
+      <input
+        ref={quickFileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={(e) => void handleQuickCardImageUpload(e.target.files?.[0])}
+      />
+
       {/* Packages Grid: repeat(auto-fill, minmax(360px, 1fr)) */}
       <div className="ad-catalogue">
         {filteredItems.map((p) => {
@@ -381,6 +418,19 @@ export default function PackagesScreen() {
                     {p.badge}
                   </span>
                 )}
+
+                <button
+                  type="button"
+                  className="lux-pkg-card-upload-btn"
+                  onClick={() => {
+                    setUploadTargetId(p.id);
+                    quickFileInputRef.current?.click();
+                  }}
+                  title="Upload cover image from your computer"
+                >
+                  <Upload size={13} />
+                  <span>Upload Image</span>
+                </button>
               </div>
 
               {/* Card Body */}

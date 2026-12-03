@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import {
   Sparkles,
   Check,
@@ -19,8 +19,11 @@ import {
   Coins,
   FileText,
   RotateCcw,
+  Upload,
+  Trash2,
 } from "lucide-react";
 import { PackagePlan, money } from "@/lib/catalog";
+import { processLocalImageUpload } from "@/lib/imageUpload";
 import { Modal } from "../ui";
 
 export const IMAGE_PRESETS = [
@@ -141,6 +144,27 @@ export default function PackageEditorModal({
   );
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
+  const [draggingImg, setDraggingImg] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadedInfo, setUploadedInfo] = useState<{ name: string; sizeKb: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleLocalFilePick(file?: File | null) {
+    if (!file) return;
+    setUploadError("");
+    setUploadBusy(true);
+    try {
+      const processed = await processLocalImageUpload(file);
+      setForm((prev) => ({ ...prev, image: processed.dataUrl }));
+      setUploadedInfo({ name: file.name, sizeKb: processed.sizeKb });
+    } catch (err) {
+      setUploadError((err as Error)?.message || "Could not load selected image.");
+    } finally {
+      setUploadBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
 
   // Calculated effective monthly price
   const effectiveMonthly = useMemo(() => {
@@ -568,9 +592,95 @@ export default function PackageEditorModal({
                 </div>
                 <div>
                   <h4 className="lux-pkg-sec-title">3. Card Artwork & Photography</h4>
-                  <p className="lux-pkg-sec-desc">Choose a botanical imagery preset or supply a bespoke artwork path.</p>
+                  <p className="lux-pkg-sec-desc">
+                    Upload an image from your computer, pick a botanical preset, or paste an image path.
+                  </p>
                 </div>
               </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={(e) => void handleLocalFilePick(e.target.files?.[0])}
+              />
+
+              {/* Local Disk Drag-and-Drop / Browse Uploader */}
+              <div
+                role="button"
+                tabIndex={0}
+                className={`lux-pkg-upload-dropzone ${draggingImg ? "dragging" : ""}`}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDraggingImg(true);
+                }}
+                onDragLeave={() => setDraggingImg(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingImg(false);
+                  void handleLocalFilePick(e.dataTransfer.files?.[0]);
+                }}
+              >
+                <div className="lux-pkg-upload-icon-pill">
+                  <Upload size={18} />
+                </div>
+                <div className="lux-pkg-upload-title">
+                  {uploadBusy ? "Optimizing image…" : "Upload Image from Computer (Local Disk)"}
+                </div>
+                <div className="lux-pkg-upload-sub">
+                  Click to browse or drag &amp; drop JPG, PNG, WebP, or SVG
+                </div>
+              </div>
+
+              {uploadError && (
+                <p style={{ color: "#dc2626", fontSize: 12, fontWeight: 600, margin: "-6px 0 12px" }}>
+                  {uploadError}
+                </p>
+              )}
+
+              {form.image?.startsWith("data:image/") && (
+                <div className="lux-pkg-uploaded-preview">
+                  <div className="lux-pkg-uploaded-meta">
+                    <img src={form.image} alt="Uploaded package cover" className="lux-pkg-uploaded-thumb" />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 750, color: "#065f46", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {uploadedInfo?.name || "Uploaded Local Image"}
+                      </div>
+                      <div style={{ fontSize: 11, color: "#047857" }}>
+                        {uploadedInfo ? `Optimized (${uploadedInfo.sizeKb} KB)` : "Custom photo active"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="lux-pkg-uploaded-actions">
+                    <button
+                      type="button"
+                      className="lux-pkg-sugg-pill"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      className="lux-pkg-sugg-pill"
+                      onClick={() => {
+                        setForm((prev) => ({ ...prev, image: IMAGE_PRESETS[1].url }));
+                        setUploadedInfo(null);
+                      }}
+                      title="Reset to default preset"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Visual Image Grid Picker */}
               <div className="lux-pkg-img-presets-grid">
