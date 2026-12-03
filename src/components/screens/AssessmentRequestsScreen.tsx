@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { usePortal } from "../portal-context";
 
 type PublicAssessment = {
   id: string;
@@ -48,6 +49,7 @@ const PACKAGES = [
 ];
 
 export default function AssessmentRequestsScreen() {
+  const { demo, user } = usePortal();
   const [items, setItems] = useState<PublicAssessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "submitted" | "reviewed" | "paid">("all");
@@ -57,6 +59,10 @@ export default function AssessmentRequestsScreen() {
   const [error, setError] = useState("");
 
   async function load() {
+    if (demo || !user) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -84,7 +90,7 @@ export default function AssessmentRequestsScreen() {
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [demo, user?.id]);
 
   async function sendReply(id: string) {
     const draft = replies[id];

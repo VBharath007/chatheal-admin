@@ -143,6 +143,17 @@ export function usePortalState(admin: boolean) {
     }
   }
   useEffect(() => {
+    const onUnauthorized = () => {
+      setUser(null);
+      setDemo(false);
+      setError("");
+    };
+    window.addEventListener("chatheal-unauthorized", onUnauthorized);
+    return () => {
+      window.removeEventListener("chatheal-unauthorized", onUnauthorized);
+    };
+  }, []);
+  useEffect(() => {
     refresh();
   }, [user?.id, demo, date, target]);
   useEffect(() => {

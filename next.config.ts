@@ -15,6 +15,7 @@ const config: NextConfig = {
   },
   experimental: {
     agentUpgrade: 'security',
+    cssChunking: false,
   } as any,
 };
 

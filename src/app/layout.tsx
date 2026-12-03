@@ -4,6 +4,7 @@ import "./luxury.css";
 import "./chatheal-theme.css";
 import "./theme-tokens.css";
 import "./studio.css";
+import "./auth.css";
 import PageReloadLoader from "@/components/PageReloadLoader";
 
 export const metadata: Metadata = {

@@ -127,7 +127,20 @@ export async function api(
       },
     );
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Request failed");
+    if (!res.ok) {
+      if (
+        res.status === 401 &&
+        path !== "/auth/login" &&
+        typeof window !== "undefined"
+      ) {
+        window.dispatchEvent(new CustomEvent("chatheal-unauthorized"));
+      }
+      const err = new Error(data.error || "Request failed") as Error & {
+        status?: number;
+      };
+      err.status = res.status;
+      throw err;
+    }
     return data;
   }
   const key = "chatheal-demo-v2";

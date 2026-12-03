@@ -15,7 +15,6 @@ import {
   Leaf,
 } from "lucide-react";
 import { api, demoUser } from "@/lib/api";
-import "@/app/auth.css";
 
 type Props = {
   admin: boolean;

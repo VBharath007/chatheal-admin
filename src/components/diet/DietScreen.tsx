@@ -73,7 +73,7 @@ type Report = {
 };
 
 export default function DietScreen() {
-  const { demo } = usePortal();
+  const { demo, user } = usePortal();
   const [tab, setTab] = useState("plans");
   const [cats, setCats] = useState<Category[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -120,8 +120,9 @@ export default function DietScreen() {
   }
 
   useEffect(() => {
+    if (!demo && !user) return;
     void run(refresh);
-  }, [demo]);
+  }, [demo, user?.id]);
 
   function dirty(next: Item[]) {
     setItems(next);

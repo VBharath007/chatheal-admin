@@ -194,7 +194,13 @@ export default function Portal({
       credentials: "include",
       headers: { "X-Portal": "admin" },
     })
-      .then((r) => (r.ok ? r.json() : []))
+      .then((r) => {
+        if (r.status === 401) {
+          window.dispatchEvent(new CustomEvent("chatheal-unauthorized"));
+          return [];
+        }
+        return r.ok ? r.json() : [];
+      })
       .then((d) => {
         if (Array.isArray(d)) setDietCategories(d);
       })
