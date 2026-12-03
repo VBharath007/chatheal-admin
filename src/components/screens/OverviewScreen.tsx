@@ -353,10 +353,11 @@ export default function OverviewScreen() {
               <span style={{ textAlign: "right" }}>Actions</span>
             </div>
             {clients.slice(0, 5).map((c, i) => {
-              const sampleIntake = i === 0 ? 1850 : 1710;
+              const goal = Number(c.goal || 2000);
+              const todayIntake = Math.round(Number(c.today_calories || 0));
               const percent = Math.min(
                 100,
-                Math.round((sampleIntake / (c.goal || 2000)) * 100),
+                Math.round((todayIntake / (goal || 2000)) * 100),
               );
               const avatarSrc =
                 clientAvatars[c.id] ||
@@ -386,13 +387,13 @@ export default function OverviewScreen() {
                       setTarget(c.id);
                       router.push("/progress");
                     }}
-                    title={`${sampleIntake.toLocaleString()} kcal consumed today out of ${c.goal.toLocaleString()} kcal target goal. Click to view & edit client food diary.`}
+                    title={`${todayIntake.toLocaleString()} kcal consumed today out of ${goal.toLocaleString()} kcal target goal. Click to view & edit client food diary.`}
                   >
                     <div className="ad-client-goal-row">
                       <div className="lux-caloric-metrics-clean">
-                        <strong className="lux-cal-intake-val">{sampleIntake.toLocaleString()}</strong>
+                        <strong className="lux-cal-intake-val">{todayIntake.toLocaleString()}</strong>
                         <span className="lux-cal-slash">/</span>
-                        <strong className="lux-cal-goal-val">{c.goal.toLocaleString()}</strong>
+                        <strong className="lux-cal-goal-val">{goal.toLocaleString()}</strong>
                         <span className="lux-cal-unit">kcal</span>
                       </div>
                       <span className="lux-cal-pct-pill">{percent}%</span>
@@ -404,8 +405,8 @@ export default function OverviewScreen() {
                       />
                     </div>
                     <div className="lux-cal-subtext-row">
-                      <span className="lux-sub-intake">Intake: {sampleIntake.toLocaleString()}</span>
-                      <span className="lux-sub-goal">Goal: {c.goal.toLocaleString()} kcal</span>
+                      <span className="lux-sub-intake">Intake: {todayIntake.toLocaleString()}</span>
+                      <span className="lux-sub-goal">Goal: {goal.toLocaleString()} kcal</span>
                     </div>
                   </div>
                   <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
