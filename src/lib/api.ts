@@ -88,8 +88,8 @@ export function demoUser(admin: boolean) {
   return admin
     ? {
         id: "coach",
-        name: "Ananya",
-        email: "coach@chatheal.local",
+        name: "Sujitha C.",
+        email: "sujitha@gmail.com",
         role: "admin",
         goal: 2000,
       }
