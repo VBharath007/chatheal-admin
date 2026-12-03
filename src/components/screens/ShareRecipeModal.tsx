@@ -23,6 +23,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { RecordData } from "@/lib/api";
+import { resolveClientAvatar } from "@/lib/clientAvatar";
 import { Modal, WhatsAppIcon } from "../ui";
 
 export interface Prescription {
@@ -76,15 +77,6 @@ export function removePrescription(id: string): Prescription[] {
   } catch {}
   return next;
 }
-
-const clientAvatars: Record<string, string> = {
-  client: "/images/avatar-bharath.jpg",
-  priya: "/images/avatar-priya.jpg",
-  karthik: "/images/avatar-karthik.jpg",
-  Bharath: "/images/avatar-bharath.jpg",
-  "Priya Sharma": "/images/avatar-priya.jpg",
-  "Karthik Raman": "/images/avatar-karthik.jpg",
-};
 
 const mealOptions = [
   { key: "Breakfast", label: "Breakfast", icon: Coffee, desc: "08:00 AM" },
@@ -346,10 +338,12 @@ Stay consistent and let me know how you feel! 💚
             <div className="lux-clients-select-grid">
               {filteredClients.map((c) => {
                 const isSelected = c.id === selectedClientId;
-                const avatar =
-                  clientAvatars[c.name] ||
-                  clientAvatars[c.id] ||
-                  "/images/avatar-bharath.jpg";
+                const avatar = resolveClientAvatar({
+                  id: c.id,
+                  name: c.name,
+                  gender: c.gender || c.assessment?.gender,
+                  clients,
+                });
                 const isClientPrescribed = prescriptions.some(
                   (p) => p.recipeId === recipe.id && p.clientId === c.id,
                 );
@@ -514,11 +508,11 @@ Stay consistent and let me know how you feel! 💚
                 <div key={rx.id} className="lux-rx-history-item">
                   <div className="lux-rx-item-client">
                     <img
-                      src={
-                        clientAvatars[rx.clientName] ||
-                        clientAvatars[rx.clientId] ||
-                        "/images/avatar-bharath.jpg"
-                      }
+                      src={resolveClientAvatar({
+                        id: rx.clientId,
+                        name: rx.clientName,
+                        clients,
+                      })}
                       alt={rx.clientName}
                       className="lux-rx-client-avatar"
                     />

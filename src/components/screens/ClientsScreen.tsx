@@ -25,17 +25,9 @@ import {
 
 import { usePortal } from "../portal-context";
 import { Empty, WhatsAppIcon } from "../ui";
+import { resolveClientAvatar } from "@/lib/clientAvatar";
 
 const number = (n: number) => Math.round(n || 0).toLocaleString("en-IN");
-
-const clientAvatars: Record<string, string> = {
-  client: "/images/avatar-bharath.jpg",
-  priya: "/images/avatar-priya.jpg",
-  karthik: "/images/avatar-karthik.jpg",
-  Bharath: "/images/avatar-bharath.jpg",
-  "Priya Sharma": "/images/avatar-priya.jpg",
-  "Karthik Raman": "/images/avatar-karthik.jpg",
-};
 
 const escHtml = (v: string) =>
   String(v ?? "")
@@ -615,12 +607,13 @@ export default function ClientsScreen() {
                         Math.max(0, Math.round(Number(c.adherence_pct ?? 0))),
                       );
                       const todayCalories = Math.round(Number(c.today_calories || 0));
-                      const avatarSrc =
-                        clientAvatars[c.id] ||
-                        clientAvatars[c.name] ||
-                        (index % 2 === 0
-                          ? "/images/avatar-bharath.jpg"
-                          : "/images/avatar-priya.jpg");
+                      const avatarSrc = resolveClientAvatar({
+                        id: c.id,
+                        name: c.name,
+                        gender: c.gender || c.assessment?.gender,
+                        clients,
+                        fallbackIndex: index,
+                      });
 
                       return (
                         <tr key={c.id} className="lux-clients-row">

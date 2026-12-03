@@ -22,15 +22,7 @@ import {
 } from "lucide-react";
 import { usePortal } from "../portal-context";
 import { WhatsAppIcon } from "../ui";
-
-const clientAvatars: Record<string, string> = {
-  client: "/images/avatar-bharath.jpg",
-  priya: "/images/avatar-priya.jpg",
-  karthik: "/images/avatar-karthik.jpg",
-  Bharath: "/images/avatar-bharath.jpg",
-  "Priya Sharma": "/images/avatar-priya.jpg",
-  "Karthik Raman": "/images/avatar-karthik.jpg",
-};
+import { resolveClientAvatar } from "@/lib/clientAvatar";
 
 // Rolling date digit counter that smoothly animates into today's exact date!
 function DateRoller({ targetDay }: { targetDay: number }) {
@@ -359,12 +351,13 @@ export default function OverviewScreen() {
                 100,
                 Math.round((todayIntake / (goal || 2000)) * 100),
               );
-              const avatarSrc =
-                clientAvatars[c.id] ||
-                clientAvatars[c.name] ||
-                (i % 2 === 0
-                  ? "/images/avatar-bharath.jpg"
-                  : "/images/avatar-priya.jpg");
+              const avatarSrc = resolveClientAvatar({
+                id: c.id,
+                name: c.name,
+                gender: c.gender || c.assessment?.gender,
+                clients,
+                fallbackIndex: i,
+              });
               return (
                 <div className="ad-client-line" key={c.id}>
                   <div className="ad-client-identity-cell">
@@ -533,11 +526,12 @@ export default function OverviewScreen() {
                     onClick={() => setActiveApptId(a.id)}
                   >
                     <img
-                      src={
-                        clientAvatars[a.name] ||
-                        clientAvatars[a.user_id] ||
-                        "/images/avatar-bharath.jpg"
-                      }
+                      src={resolveClientAvatar({
+                        id: a.user_id,
+                        name: a.name,
+                        gender: a.gender,
+                        clients,
+                      })}
                       alt={a.name}
                       className="lux-seg-avatar"
                     />
@@ -581,11 +575,12 @@ export default function OverviewScreen() {
                 {/* Main Video Feed Display */}
                 <div className="lux-video-feed-stage">
                   <img
-                    src={
-                      clientAvatars[selectedAppt.name] ||
-                      clientAvatars[selectedAppt.user_id] ||
-                      "/images/avatar-bharath.jpg"
-                    }
+                    src={resolveClientAvatar({
+                      id: selectedAppt.user_id,
+                      name: selectedAppt.name,
+                      gender: selectedAppt.gender,
+                      clients,
+                    })}
                     alt={selectedAppt.name}
                     className="lux-video-patient-img"
                   />
