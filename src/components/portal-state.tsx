@@ -22,7 +22,7 @@ import {
   Share2,
   UserCheck,
 } from "lucide-react";
-import { api, demoUser, today, RecordData } from "@/lib/api";
+import { api, demoUser, resolveMediaUrl, today, RecordData } from "@/lib/api";
 const imageHero = "/images/hero.jpg";
 const fmt = (s: string) =>
   new Date(s).toLocaleString("en-IN", {
@@ -236,7 +236,7 @@ export function usePortalState(admin: boolean) {
           return (
             <article className="content-card reveal" key={c.id}>
               <div className="card-image">
-                <img src={c.image} alt={c.title} loading="lazy" />
+                <img src={resolveMediaUrl(c.image)} alt={c.title} loading="lazy" />
                 <span className={`image-tag tag-${(c.category || "").toLowerCase()}`}>{c.category}</span>
                 {admin && (
                   <span
@@ -262,18 +262,6 @@ export function usePortalState(admin: boolean) {
                   </span>
                 )}
               <button
-                className={"save-btn " + (saved.includes(c.id) ? "saved" : "")}
-                aria-label={
-                  saved.includes(c.id) ? "Unsave " + c.title : "Save " + c.title
-                }
-                onClick={() => toggleSaved(c.id)}
-              >
-                <Heart
-                  size={16}
-                  fill={saved.includes(c.id) ? "currentColor" : "none"}
-                />
-              </button>
-              <button
                 className="image-open"
                 aria-label={"Open " + c.title}
                 onClick={() => open("detail", c)}
@@ -289,13 +277,15 @@ export function usePortalState(admin: boolean) {
               <div className="card-meta">
                 <span className="lux-card-meta-time">
                   <Clock size={12.5} />
-                  {c.duration} min
+                  {c.category === "Recipe"
+                    ? `Preparation time ${c.duration} min`
+                    : `${c.duration} min`}
                 </span>
                 <span className="lux-card-meta-dot">•</span>
                 <span className="lux-card-meta-cal">
-                  {c.calories
+                  {c.category === "Recipe" && c.calories
                     ? `${c.calories} kcal / serving`
-                    : "Mind & Body Ritual"}
+                    : c.ritual_label || "Mind & Body Ritual"}
                 </span>
               </div>
               <button

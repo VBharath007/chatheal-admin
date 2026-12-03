@@ -291,3 +291,67 @@ export async function api(
   localStorage.setItem(key, JSON.stringify(db));
   return result;
 }
+
+export function resolveMediaUrl(url?: string): string {
+  const clean = String(url || "").trim();
+  if (!clean) return "";
+  if (clean.startsWith("/api/uploads/")) {
+    if (
+      typeof window !== "undefined" &&
+      window.location.hostname.endsWith(".pages.dev")
+    ) {
+      return clean;
+    }
+    return apiBase().replace(/\/api$/, "") + clean;
+  }
+  return clean;
+}
+
+export async function uploadMediaFile(
+  file: File,
+  demo = false,
+): Promise<{ url: string; size: number }> {
+  const isImage = file.type.startsWith("image/");
+  const isVideo = file.type.startsWith("video/");
+  if (!isImage && !isVideo) {
+    throw new Error("Please select an image (JPG, PNG, WebP) or video (MP4, WebM, MOV) file.");
+  }
+  if (isVideo && file.size > 48 * 1024 * 1024) {
+    throw new Error("Video file must be under 48 MB.");
+  }
+  if (isImage && file.size > 15 * 1024 * 1024) {
+    throw new Error("Image file must be under 15 MB.");
+  }
+
+  let uploadBlob: Blob = file;
+  let contentType = file.type || (isVideo ? "video/mp4" : "image/jpeg");
+
+  if (isImage && file.type !== "image/svg+xml" && file.type !== "image/gif") {
+    const { processLocalImageUpload } = await import("./imageUpload");
+    const processed = await processLocalImageUpload(file, 1280, 900, 0.84);
+    const res = await fetch(processed.dataUrl);
+    uploadBlob = await res.blob();
+    contentType = uploadBlob.type || "image/webp";
+    if (demo) {
+      return { url: processed.dataUrl, size: uploadBlob.size };
+    }
+  } else if (demo) {
+    throw new Error("Please sign in to the live admin server to upload video files.");
+  }
+
+  const res = await fetch(apiBase() + "/uploads/media", {
+    method: "POST",
+    credentials: "include",
+    signal: AbortSignal.timeout(120000),
+    headers: {
+      "Content-Type": contentType,
+      "X-Portal": "admin",
+    },
+    body: uploadBlob,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Upload failed. Please try again.");
+  }
+  return { url: data.url, size: Number(data.size || uploadBlob.size) };
+}

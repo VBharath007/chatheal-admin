@@ -41,8 +41,10 @@ import {
   Clock,
   Bell,
   Share2,
+  Upload,
+  Image as ImageIcon,
 } from "lucide-react";
-import { api, apiBase, demoUser } from "@/lib/api";
+import { api, apiBase, demoUser, resolveMediaUrl, uploadMediaFile } from "@/lib/api";
 const imageHero = "/images/hero.jpg";
 const fmt = (s: string) =>
   new Date(s).toLocaleString("en-IN", {
@@ -158,6 +160,27 @@ export default function Portal({
   } = state;
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [imgUploading, setImgUploading] = useState(false);
+  const [vidUploading, setVidUploading] = useState(false);
+
+  async function handleResourceMediaPick(
+    kind: "image" | "video",
+    file?: File | null,
+  ) {
+    if (!file) return;
+    setError("");
+    if (kind === "image") setImgUploading(true);
+    else setVidUploading(true);
+    try {
+      const uploaded = await uploadMediaFile(file, demo);
+      update(kind === "image" ? "image" : "video_url", uploaded.url);
+    } catch (err) {
+      setError((err as Error)?.message || "Could not upload media file.");
+    } finally {
+      if (kind === "image") setImgUploading(false);
+      else setVidUploading(false);
+    }
+  }
   const [dietCategories, setDietCategories] = useState<{ id: string; name: string; member_count: number }[]>([]);
   useEffect(() => {
     if (!admin || demo || !user) return;
@@ -796,20 +819,30 @@ export default function Portal({
             )}
             {modal === "detail" && selected && (
               <div className="detail">
-                <img src={selected.image} alt={selected.title} />
+                <img src={resolveMediaUrl(selected.image)} alt={selected.title} />
                 <div className="chips">
                   <span className="pill">{selected.category}</span>
-                  <span className="pill">{selected.duration} minutes</span>
-                  {!!selected.calories && (
+                  <span className="pill">
+                    {selected.category === "Recipe"
+                      ? `Preparation time: ${selected.duration} min`
+                      : `${selected.duration} minutes`}
+                  </span>
+                  {selected.category === "Recipe" ? (
+                    !!selected.calories && (
+                      <span className="pill">
+                        ~{selected.calories} kcal / serving
+                      </span>
+                    )
+                  ) : (
                     <span className="pill">
-                      ~{selected.calories} kcal / serving
+                      {selected.ritual_label || "Mind & Body Ritual"}
                     </span>
                   )}
                 </div>
                 <p>{selected.description}</p>
                 {selected.video_url ? (
                   <video
-                    src={selected.video_url}
+                    src={resolveMediaUrl(selected.video_url)}
                     controls
                     preload="metadata"
                     className="video-player"
@@ -818,8 +851,7 @@ export default function Portal({
                   <div className="video-placeholder">
                     <Play size={22} />
                     <span>
-                      Video will be available when your coach adds a supported
-                      MP4/WebM link.
+                      Upload a local video or add a video URL when editing this resource.
                     </span>
                   </div>
                 )}
@@ -872,15 +904,6 @@ export default function Portal({
                       <span>Prescribe &amp; Share with Client</span>
                     </button>
                   )}
-                  <button
-                    className="btn secondary"
-                    onClick={() => toggleSaved(selected.id)}
-                  >
-                    <Heart size={16} />
-                    {saved.includes(selected.id)
-                      ? "Saved to your collection"
-                      : "Save for later"}
-                  </button>
                 </div>
               </div>
             )}
@@ -1094,7 +1117,14 @@ export default function Portal({
                             ))}
                           </select>
                         </Field>
-                        <Field label="Duration" hint="Estimated minutes">
+                        <Field
+                          label={
+                            form.category === "Recipe"
+                              ? "Preparation time (minutes)"
+                              : "Duration (minutes)"
+                          }
+                          hint="Estimated minutes"
+                        >
                           <input
                             type="number"
                             required
@@ -1119,22 +1149,135 @@ export default function Portal({
                         />
                       </Field>
                       <div className="form-grid">
-                        <Field label="Cover image URL" hint="HTTPS landscape image">
-                          <input
-                            type="url"
-                            required
-                            placeholder="https://images.unsplash.com/..."
-                            value={form.image || ""}
-                            onChange={(e) => update("image", e.target.value)}
-                          />
+                        <Field
+                          label="Cover image"
+                          hint="Upload from local disk or paste URL"
+                        >
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            <label
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 6,
+                                padding: "8px 12px",
+                                borderRadius: 10,
+                                border: "1.5px dashed #0d7261",
+                                background: "#f0fdf4",
+                                color: "#065f46",
+                                fontSize: 12.5,
+                                fontWeight: 700,
+                                cursor: imgUploading ? "wait" : "pointer",
+                              }}
+                            >
+                              <ImageIcon size={14} />
+                              <span>
+                                {imgUploading ? "Uploading Image…" : "Upload Image from Computer"}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={imgUploading}
+                                style={{ display: "none" }}
+                                onChange={(e) => {
+                                  void handleResourceMediaPick("image", e.target.files?.[0]);
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="https://... or uploaded path"
+                              value={form.image || ""}
+                              onChange={(e) => update("image", e.target.value)}
+                            />
+                            {form.image && (
+                              <img
+                                src={resolveMediaUrl(form.image)}
+                                alt="Cover preview"
+                                style={{
+                                  width: "100%",
+                                  height: 92,
+                                  objectFit: "cover",
+                                  borderRadius: 10,
+                                  border: "1px solid var(--line)",
+                                }}
+                              />
+                            )}
+                          </div>
                         </Field>
-                        <Field label="Video URL" hint="Direct MP4 / WebM (optional)">
-                          <input
-                            type="url"
-                            placeholder="https://.../video.mp4"
-                            value={form.video_url || ""}
-                            onChange={(e) => update("video_url", e.target.value)}
-                          />
+
+                        <Field
+                          label="Video"
+                          hint="Upload MP4 / WebM / MOV or paste URL (optional)"
+                        >
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            <div style={{ display: "flex", gap: 6 }}>
+                              <label
+                                style={{
+                                  flex: 1,
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  gap: 6,
+                                  padding: "8px 12px",
+                                  borderRadius: 10,
+                                  border: "1.5px dashed #0284c7",
+                                  background: "#f0f9ff",
+                                  color: "#0369a1",
+                                  fontSize: 12.5,
+                                  fontWeight: 700,
+                                  cursor: vidUploading ? "wait" : "pointer",
+                                }}
+                              >
+                                <Upload size={14} />
+                                <span>
+                                  {vidUploading ? "Uploading Video…" : "Upload Video from Computer"}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="video/mp4,video/webm,video/quicktime,video/*"
+                                  disabled={vidUploading}
+                                  style={{ display: "none" }}
+                                  onChange={(e) => {
+                                    void handleResourceMediaPick("video", e.target.files?.[0]);
+                                    e.target.value = "";
+                                  }}
+                                />
+                              </label>
+                              {form.video_url && (
+                                <button
+                                  type="button"
+                                  className="btn secondary"
+                                  onClick={() => update("video_url", "")}
+                                  style={{ padding: "6px 10px", fontSize: 12 }}
+                                  title="Remove video"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              placeholder="https://... or uploaded video path"
+                              value={form.video_url || ""}
+                              onChange={(e) => update("video_url", e.target.value)}
+                            />
+                            {form.video_url && (
+                              <video
+                                src={resolveMediaUrl(form.video_url)}
+                                controls
+                                preload="metadata"
+                                style={{
+                                  width: "100%",
+                                  maxHeight: 110,
+                                  borderRadius: 10,
+                                  background: "#000",
+                                }}
+                              />
+                            )}
+                          </div>
                         </Field>
                       </div>
 
@@ -1192,6 +1335,18 @@ export default function Portal({
 
                       {form.category !== "Recipe" && (
                         <>
+                          <Field
+                            label="Exercise / Ritual Label"
+                            hint="Shown next to duration on card (e.g. Core Strength, Yoga Flow, Mind & Body Ritual)"
+                          >
+                            <input
+                              type="text"
+                              maxLength={80}
+                              placeholder="Mind & Body Ritual"
+                              value={form.ritual_label || ""}
+                              onChange={(e) => update("ritual_label", e.target.value)}
+                            />
+                          </Field>
                           <Field label="Practice instructions" hint="One step per line">
                             <textarea
                               rows={3}
