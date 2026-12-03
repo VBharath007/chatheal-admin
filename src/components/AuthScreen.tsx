@@ -30,10 +30,8 @@ export default function AuthScreen({
   sessionKey,
 }: Props) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState(
-    admin ? "coach@example.com" : "client@chatheal.local",
-  );
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -69,19 +67,8 @@ export default function AuthScreen({
         msg,
       );
       if (isOffline) {
-        const lower = email.trim().toLowerCase();
-        const pass = password.trim();
-        if (
-          (lower === "coach@example.com" && pass === "admin123") ||
-          (lower === "coach@chatheal.local" && pass === "ChatHeal@2026")
-        ) {
-          sessionStorage.setItem(sessionKey, "demo");
-          setDemo(true);
-          setUser(demoUser(admin));
-          return;
-        }
         setError(
-          "Invalid email or password. Default: coach@example.com / admin123",
+          "Could not reach authentication server. Use 'Enter Coach Workspace' for offline preview.",
         );
       } else {
         setError(msg);
@@ -260,8 +247,7 @@ export default function AuthScreen({
             {forgotNotice && (
               <div className="lux-auth-alert-info" role="status">
                 <span>
-                  Login credential: <strong>coach@example.com</strong> /{" "}
-                  <strong>admin123</strong>
+                  Please contact your ChatHeal practice administrator to reset your password, or update it anytime inside <strong>Account Settings</strong> once signed in.
                 </span>
               </div>
             )}
