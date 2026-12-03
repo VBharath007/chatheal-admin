@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
 import AuthScreen from "./AuthScreen";
@@ -162,6 +162,8 @@ export default function Portal({
   const [notifOpen, setNotifOpen] = useState(false);
   const [imgUploading, setImgUploading] = useState(false);
   const [vidUploading, setVidUploading] = useState(false);
+  const contentImgInputRef = useRef<HTMLInputElement>(null);
+  const contentVidInputRef = useRef<HTMLInputElement>(null);
 
   async function handleResourceMediaPick(
     kind: "image" | "video",
@@ -1148,137 +1150,137 @@ export default function Portal({
                           onChange={(e) => update("description", e.target.value)}
                         />
                       </Field>
-                      <div className="form-grid">
-                        <Field
-                          label="Cover image"
-                          hint="Upload from local disk or paste URL"
-                        >
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            <label
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                gap: 6,
-                                padding: "8px 12px",
-                                borderRadius: 10,
-                                border: "1.5px dashed #0d7261",
-                                background: "#f0fdf4",
-                                color: "#065f46",
-                                fontSize: 12.5,
-                                fontWeight: 700,
-                                cursor: imgUploading ? "wait" : "pointer",
-                              }}
-                            >
-                              <ImageIcon size={14} />
-                              <span>
-                                {imgUploading ? "Uploading Image…" : "Upload Image from Computer"}
-                              </span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                disabled={imgUploading}
-                                style={{ display: "none" }}
-                                onChange={(e) => {
-                                  void handleResourceMediaPick("image", e.target.files?.[0]);
-                                  e.target.value = "";
-                                }}
-                              />
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="https://... or uploaded path"
-                              value={form.image || ""}
-                              onChange={(e) => update("image", e.target.value)}
-                            />
-                            {form.image && (
-                              <img
-                                src={resolveMediaUrl(form.image)}
-                                alt="Cover preview"
-                                style={{
-                                  width: "100%",
-                                  height: 92,
-                                  objectFit: "cover",
-                                  borderRadius: 10,
-                                  border: "1px solid var(--line)",
-                                }}
-                              />
-                            )}
+                      <div className="lux-media-upload-grid">
+                        {/* Cover Image Studio Card */}
+                        <div className="lux-media-card">
+                          <div className="lux-media-card-head">
+                            <span className="lux-media-card-title">Cover Image</span>
+                            <span className="lux-media-pill">Required</span>
                           </div>
-                        </Field>
 
-                        <Field
-                          label="Video"
-                          hint="Upload MP4 / WebM / MOV or paste URL (optional)"
-                        >
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                            <div style={{ display: "flex", gap: 6 }}>
-                              <label
-                                style={{
-                                  flex: 1,
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  gap: 6,
-                                  padding: "8px 12px",
-                                  borderRadius: 10,
-                                  border: "1.5px dashed #0284c7",
-                                  background: "#f0f9ff",
-                                  color: "#0369a1",
-                                  fontSize: 12.5,
-                                  fontWeight: 700,
-                                  cursor: vidUploading ? "wait" : "pointer",
-                                }}
+                          <input
+                            ref={contentImgInputRef}
+                            type="file"
+                            accept="image/*"
+                            disabled={imgUploading}
+                            style={{ display: "none" }}
+                            onChange={(e) => {
+                              void handleResourceMediaPick("image", e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+
+                          <button
+                            type="button"
+                            className="lux-media-dropzone"
+                            disabled={imgUploading}
+                            onClick={() => contentImgInputRef.current?.click()}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              void handleResourceMediaPick("image", e.dataTransfer.files?.[0]);
+                            }}
+                          >
+                            <span className="lux-media-drop-icon">
+                              <ImageIcon size={17} />
+                            </span>
+                            <span className="lux-media-drop-title">
+                              {imgUploading ? "Uploading Image…" : "Upload Image from Computer"}
+                            </span>
+                            <span className="lux-media-drop-sub">
+                              Click or drag &amp; drop JPG, PNG, WebP
+                            </span>
+                          </button>
+
+                          <input
+                            type="text"
+                            required
+                            className="lux-media-url-input"
+                            placeholder="https://... or /api/uploads/..."
+                            value={form.image || ""}
+                            onChange={(e) => update("image", e.target.value)}
+                          />
+
+                          {form.image && (
+                            <div className="lux-media-preview-box">
+                              <img src={resolveMediaUrl(form.image)} alt="Cover preview" />
+                              <button
+                                type="button"
+                                className="lux-media-clear-btn"
+                                onClick={() => update("image", "")}
                               >
-                                <Upload size={14} />
-                                <span>
-                                  {vidUploading ? "Uploading Video…" : "Upload Video from Computer"}
-                                </span>
-                                <input
-                                  type="file"
-                                  accept="video/mp4,video/webm,video/quicktime,video/*"
-                                  disabled={vidUploading}
-                                  style={{ display: "none" }}
-                                  onChange={(e) => {
-                                    void handleResourceMediaPick("video", e.target.files?.[0]);
-                                    e.target.value = "";
-                                  }}
-                                />
-                              </label>
-                              {form.video_url && (
-                                <button
-                                  type="button"
-                                  className="btn secondary"
-                                  onClick={() => update("video_url", "")}
-                                  style={{ padding: "6px 10px", fontSize: 12 }}
-                                  title="Remove video"
-                                >
-                                  Clear
-                                </button>
-                              )}
+                                Remove
+                              </button>
                             </div>
-                            <input
-                              type="text"
-                              placeholder="https://... or uploaded video path"
-                              value={form.video_url || ""}
-                              onChange={(e) => update("video_url", e.target.value)}
-                            />
-                            {form.video_url && (
+                          )}
+                        </div>
+
+                        {/* Video Demonstration Studio Card */}
+                        <div className="lux-media-card">
+                          <div className="lux-media-card-head">
+                            <span className="lux-media-card-title">Video Demonstration</span>
+                            <span className="lux-media-pill optional">Optional</span>
+                          </div>
+
+                          <input
+                            ref={contentVidInputRef}
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime,video/*"
+                            disabled={vidUploading}
+                            style={{ display: "none" }}
+                            onChange={(e) => {
+                              void handleResourceMediaPick("video", e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+
+                          <button
+                            type="button"
+                            className="lux-media-dropzone video"
+                            disabled={vidUploading}
+                            onClick={() => contentVidInputRef.current?.click()}
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              void handleResourceMediaPick("video", e.dataTransfer.files?.[0]);
+                            }}
+                          >
+                            <span className="lux-media-drop-icon">
+                              <Upload size={17} />
+                            </span>
+                            <span className="lux-media-drop-title">
+                              {vidUploading ? "Uploading Video…" : "Upload Video from Computer"}
+                            </span>
+                            <span className="lux-media-drop-sub">
+                              Click or drag &amp; drop MP4, WebM, MOV
+                            </span>
+                          </button>
+
+                          <input
+                            type="text"
+                            className="lux-media-url-input"
+                            placeholder="https://... or uploaded video path"
+                            value={form.video_url || ""}
+                            onChange={(e) => update("video_url", e.target.value)}
+                          />
+
+                          {form.video_url && (
+                            <div className="lux-media-preview-box">
                               <video
                                 src={resolveMediaUrl(form.video_url)}
                                 controls
                                 preload="metadata"
-                                style={{
-                                  width: "100%",
-                                  maxHeight: 110,
-                                  borderRadius: 10,
-                                  background: "#000",
-                                }}
                               />
-                            )}
-                          </div>
-                        </Field>
+                              <button
+                                type="button"
+                                className="lux-media-clear-btn"
+                                onClick={() => update("video_url", "")}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {form.category === "Recipe" && (
