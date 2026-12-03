@@ -29,7 +29,7 @@ const fmt = (s: string) =>
   });
 
 export default function AppointmentsScreen() {
-  const { admin, section, setNotice, appointments, slots, open } = usePortal();
+  const { admin, section, setNotice, appointments, slots, open, mutate, busy } = usePortal();
   const [filter, setFilter] = useState<"all" | "confirmed" | "cancelled">(
     "all",
   );
@@ -89,6 +89,12 @@ export default function AppointmentsScreen() {
                     onClick={() => setFilter("confirmed")}
                   >
                     Confirmed ({confirmedCount})
+                  </button>
+                  <button
+                    className={`lux-hero-chip ${filter === "cancelled" ? "active" : ""}`}
+                    onClick={() => setFilter("cancelled")}
+                  >
+                    Cancelled ({cancelledCount})
                   </button>
                 </div>
               </div>
@@ -300,6 +306,12 @@ export default function AppointmentsScreen() {
                   >
                     Confirmed ({confirmedCount})
                   </button>
+                  <button
+                    className={filter === "cancelled" ? "selected" : ""}
+                    onClick={() => setFilter("cancelled")}
+                  >
+                    Cancelled ({cancelledCount})
+                  </button>
                 </div>
               </div>
 
@@ -343,6 +355,11 @@ export default function AppointmentsScreen() {
                           ? a.name || "Client Consultation"
                           : "Wellness check-in"}
                       </h3>
+                      {admin && a.email && (
+                        <div style={{ fontSize: "12px", color: "var(--muted)", marginTop: "-4px", marginBottom: "6px" }}>
+                          {a.email}
+                        </div>
+                      )}
 
                       <div className="lux-app-time-row">
                         <Clock size={16} className="lux-app-clock-icon" />
@@ -358,6 +375,85 @@ export default function AppointmentsScreen() {
                           &rdquo;
                         </p>
                       </div>
+
+                      {a.status === "cancelled" && (
+                        <div
+                          style={{
+                            marginTop: "12px",
+                            padding: "12px 14px",
+                            borderRadius: "12px",
+                            background: "#fffbeb",
+                            border: "1px solid #fde68a",
+                            color: "#92400e",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: "8px",
+                              flexWrap: "wrap",
+                              marginBottom: "6px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: 800,
+                                letterSpacing: "0.06em",
+                                textTransform: "uppercase",
+                                color: "#b45309",
+                              }}
+                            >
+                              {a.cancelled_by === "admin"
+                                ? "Cancelled by Coach"
+                                : "Client Cancellation Reason"}
+                            </span>
+                            {a.cancelled_at && (
+                              <span style={{ fontSize: "11px", color: "#92400e", opacity: 0.85 }}>
+                                {fmt(a.cancelled_at)}
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "13px",
+                              fontWeight: 650,
+                              lineHeight: 1.45,
+                              color: "#78350f",
+                            }}
+                          >
+                            {a.cancel_reason || "No cancellation reason was recorded."}
+                          </p>
+                          {admin && (
+                            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "8px" }}>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => mutate(`/appointments/${a.id}?dismiss=1`, "DELETE")}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  padding: "4px 10px",
+                                  borderRadius: "999px",
+                                  border: "1px solid #fcd34d",
+                                  background: "#ffffff",
+                                  color: "#92400e",
+                                  fontSize: "11.5px",
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Trash2 size={12} />
+                                <span>Dismiss Log</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {a.status === "confirmed" && (
                         <div className="lux-app-action-row">

@@ -1653,12 +1653,21 @@ export default function Portal({
                 </div>
               </div>
             )}
-            {modal === "cancel" && (
+            {modal === "cancel" && selected && (
               <div className="confirm-modal-box">
-                <p style={{ fontSize: "14px", color: "var(--ink)", lineHeight: 1.6, marginBottom: "24px" }}>
-                  This will release the scheduled appointment on <strong>{fmt(selected!.starts_at)}</strong>. The client can rebook whenever they are ready.
+                <p style={{ fontSize: "14px", color: "var(--ink)", lineHeight: 1.6, marginBottom: "14px" }}>
+                  This will release the scheduled appointment on <strong>{fmt(selected.starts_at)}</strong>. The client can rebook whenever they are ready.
                 </p>
-                <div className="modal-actions-bar">
+                <Field label="Reason for cancellation (optional)" hint="Recorded on cancellation log">
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={form.cancelReason || ""}
+                    onChange={(e) => update("cancelReason", e.target.value)}
+                    placeholder="e.g. Practice schedule adjustment"
+                  />
+                </Field>
+                <div className="modal-actions-bar" style={{ marginTop: "14px" }}>
                   <div />
                   <div className="modal-actions-right">
                     <button
@@ -1672,7 +1681,11 @@ export default function Portal({
                       className="btn danger"
                       disabled={busy}
                       onClick={() =>
-                        mutate("/appointments/" + selected!.id, "DELETE")
+                        mutate("/appointments/" + selected.id, "DELETE", {
+                          reason:
+                            String(form.cancelReason || "").trim() ||
+                            "Cancelled by coach",
+                        })
                       }
                     >
                       Yes, cancel appointment
