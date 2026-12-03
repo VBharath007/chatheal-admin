@@ -270,7 +270,7 @@ export default function Portal({
   if (!ready)
     return (
       <HorizonPageLoader
-        eyebrow="ChatHeal · Coach Workspace"
+        eyebrow="Chat Heal · Coach Workspace"
         label="Opening your practice…"
       />
     );

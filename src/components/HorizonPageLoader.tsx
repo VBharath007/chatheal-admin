@@ -26,10 +26,10 @@ export type HorizonPageLoaderProps =
 function HorizonPageLoader({
   accent = "#eeeae0",
   className,
-  eyebrow = "ChatHeal · Coach Workspace",
+  eyebrow = "Chat Heal · Coach Workspace",
   label = "Opening your practice…",
   logoSrc = "/logo.png",
-  logoAlt = "ChatHeal — Your Wellness Companion",
+  logoAlt = "Chat Heal — Your Wellness Companion",
   mode = "fixed",
   speed = 2200,
   style,
