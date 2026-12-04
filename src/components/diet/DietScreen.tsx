@@ -459,43 +459,57 @@ export default function DietScreen() {
                         const isSelected = selectedClients.includes(m.id);
                         const clientWeek = m.current_week || 1;
                         const matchesWeek = clientWeek === programWeek;
+                        const initials = String(m.name || "C")
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((p) => p[0]?.toUpperCase() || "")
+                          .join("") || "C";
                         return (
-                          <label
+                          <button
                             key={m.id}
+                            type="button"
+                            disabled={Boolean(alreadyForWeek)}
+                            aria-pressed={isSelected}
                             className={`diet-client-chip ${isSelected ? "selected" : ""} ${alreadyForWeek ? "disabled" : ""}`}
+                            onClick={() => {
+                              setSaved("");
+                              setReviewed(false);
+                              if (isSelected) {
+                                setSelectedClients((prev) => prev.filter((id) => id !== m.id));
+                              } else {
+                                setSelectedClients((prev) => [...new Set([...prev, m.id])]);
+                              }
+                            }}
                           >
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              disabled={Boolean(alreadyForWeek)}
-                              onChange={(e) => {
-                                setSaved("");
-                                setReviewed(false);
-                                if (e.target.checked) {
-                                  setSelectedClients((prev) => [...new Set([...prev, m.id])]);
-                                } else {
-                                  setSelectedClients((prev) => prev.filter((id) => id !== m.id));
-                                }
-                              }}
-                            />
-                            <span className="diet-client-meta">
-                              <b>{m.name}</b>
-                              <small>{m.email}</small>
-                              <span
-                                className={`diet-week-badge ${
-                                  alreadyForWeek
-                                    ? "assigned"
-                                    : matchesWeek
-                                      ? "match"
-                                      : ""
-                                }`}
-                              >
-                                {alreadyForWeek
-                                  ? `Already sent ${alreadyForWeek.program_week ? `Week ${alreadyForWeek.program_week}` : "plan"} for ${week}`
-                                  : `On Week ${clientWeek}${m.joined ? ` · Joined ${m.joined}` : ""}`}
+                            <span className="diet-client-left">
+                              <span className="diet-client-avatar">{initials}</span>
+                              <span className="diet-client-meta">
+                                <b>{m.name}</b>
+                                <small>{m.email}</small>
+                                <span
+                                  className={`diet-week-badge ${
+                                    alreadyForWeek
+                                      ? "assigned"
+                                      : matchesWeek
+                                        ? "match"
+                                        : ""
+                                  }`}
+                                >
+                                  {alreadyForWeek
+                                    ? `Already sent ${alreadyForWeek.program_week ? `Week ${alreadyForWeek.program_week}` : "plan"} for ${week}`
+                                    : `Week ${clientWeek}${m.joined ? ` · Joined ${m.joined}` : ""}`}
+                                </span>
                               </span>
                             </span>
-                          </label>
+                            <span className="diet-client-check" aria-hidden="true">
+                              {isSelected ? (
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                  <path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              ) : null}
+                            </span>
+                          </button>
                         );
                       })}
                     </div>

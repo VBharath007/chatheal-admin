@@ -150,45 +150,94 @@
 
 .diet-client-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
   gap: 10px;
 }
 
 .diet-client-chip {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
   background: #ffffff;
   border: 1.5px solid #dcebe4;
+  text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.diet-client-chip:hover:not(:disabled) {
+  border-color: #6ee7b7;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 42, 36, 0.06);
 }
 
 .diet-client-chip.selected {
   border-color: #0d9488;
-  background: #f0fdfa;
-  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.12);
+  background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.14);
 }
 
 .diet-client-chip.disabled {
-  opacity: 0.6;
+  opacity: 0.62;
   cursor: not-allowed;
-  background: #f3f4f6;
+  background: #f8fafc;
 }
 
-.diet-client-chip input[type="checkbox"] {
-  margin-top: 3px;
-  width: 16px;
-  height: 16px;
-  accent-color: #0d9488;
+.diet-client-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.diet-client-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e6f7f2 0%, #cceee4 100%);
+  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+.diet-client-chip.selected .diet-client-avatar {
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  color: #ffffff;
+}
+
+.diet-client-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.diet-client-chip.selected .diet-client-check {
+  border-color: #0d9488;
+  background: #0d9488;
 }
 
 .diet-client-meta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
