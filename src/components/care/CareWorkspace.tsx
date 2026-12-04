@@ -11,7 +11,6 @@ import {
   Save,
   Send,
   ShieldCheck,
-  Trash2,
   Activity,
 } from "lucide-react";
 import { request, download, today } from "../diet/shared";
@@ -272,10 +271,6 @@ export default function CareWorkspace({
       setDirtyParts((p) => ({ ...p, wellness: true }));
     }
   };
-  const editFood = (id: string, patch: Partial<Food>) =>
-    updateChart({
-      rows: chart!.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)),
-    });
   async function saveChart(publish: boolean) {
     // A single action saves coach setup, check-in and chart so work in another panel is not lost.
     if (!profile || !chart || !wellness) return;
@@ -504,164 +499,39 @@ export default function CareWorkspace({
                       </p>
                       {admin ? (
                         <>
-                          <div className="care-actions">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateChart({
-                                  rows: [
-                                    ...chart.rows,
-                                    {
-                                      id: crypto.randomUUID(),
-                                      food: "",
-                                      portion: "",
-                                      servings: 1,
-                                      calories: null,
-                                      protein: null,
-                                      fat: null,
-                                      carbs: null,
-                                      fiber: null,
-                                    },
-                                  ],
-                                })
-                              }
-                            >
-                              <Plus size={16} /> Add food
-                            </button>
-                            <button
-                              type="button"
-                              disabled={
-                                !data.history.some((h) => h.date < date)
-                              }
-                              onClick={() =>
-                                void run(async () => {
-                                  const prior = data.history.find(
-                                    (h) => h.date < date,
-                                  );
-                                  if (!prior) return;
-                                  const previous: Workspace = await request(
-                                    `/care/workspace?date=${prior.date}&user_id=${encodeURIComponent(client)}`,
-                                  );
-                                  if (previous.chart)
-                                    updateChart({
-                                      rows: previous.chart.rows.map((r) => ({
-                                        ...r,
-                                        id: crypto.randomUUID(),
-                                      })),
-                                      targets: { ...previous.chart.targets },
-                                      note: previous.chart.note,
-                                    });
-                                }, "Previous chart copied. Review portions and values, then save.")
-                              }
-                            >
-                              Copy previous chart
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (
-                                  chart.rows.length &&
-                                  !window.confirm(
-                                    "Replace this chart’s food rows with the submitted meal report?",
-                                  )
-                                )
-                                  return;
-                                void run(async () => {
-                                  const result = await request(
-                                    "/care/report-rows" + query,
-                                  );
-                                  updateChart({
-                                    rows: Array.isArray(result?.rows)
-                                      ? result.rows
-                                      : [],
-                                  });
-                                }, "Submitted meals copied. Fill missing nutrition, review and save.");
-                              }}
-                            >
-                              Use submitted meal report
-                            </button>
-                          </div>
-                          <div className="care-foods">
-                            {(chart.rows || []).map((r, index) => (
-                              <article className="care-food" key={r.id}>
-                                <div className="care-food-top">
-                                  <span className="care-badge">
-                                    Food {index + 1}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label={`Remove food ${index + 1}`}
-                                    onClick={() =>
-                                      updateChart({
-                                        rows: chart.rows.filter(
-                                          (x) => x.id !== r.id,
-                                        ),
-                                      })
-                                    }
-                                  >
-                                    <Trash2 size={15} />
-                                  </button>
-                                </div>
-                                <div className="care-grid">
-                                  <label>
-                                    Food name
-                                    <input
-                                      value={r.food}
-                                      maxLength={300}
-                                      placeholder="e.g. Curd with chia seeds"
-                                      onChange={(e) =>
-                                        editFood(r.id, { food: e.target.value })
-                                      }
-                                    />
-                                  </label>
-                                  <label>
-                                    One portion
-                                    <input
-                                      value={r.portion}
-                                      maxLength={300}
-                                      placeholder="e.g. 150 g / 100 ml / 1 egg"
-                                      onChange={(e) =>
-                                        editFood(r.id, {
-                                          portion: e.target.value,
-                                        })
-                                      }
-                                    />
-                                  </label>
-                                  <label>
-                                    Servings eaten
-                                    <input
-                                      type="number"
-                                      min="0.01"
-                                      max="1000"
-                                      step="any"
-                                      value={r.servings}
-                                      onChange={(e) =>
-                                        editFood(r.id, {
-                                          servings: Number(e.target.value),
-                                        })
-                                      }
-                                    />
-                                  </label>
-                                </div>
-                                <div className="care-nutrients">
+                          <div className="care-table-wrap">
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Food (Client Updated)</th>
+                                  <th>Portion</th>
+                                  <th>Servings</th>
                                   {nutrients.map((k) => (
-                                    <NumberField
-                                      key={k}
-                                      label={labels[k]}
-                                      value={r[k]}
-                                      onChange={(n) =>
-                                        editFood(r.id, { [k]: n })
-                                      }
-                                    />
+                                    <th key={k}>{labels[k]}</th>
                                   ))}
-                                </div>
-                              </article>
-                            ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(chart.rows || []).map((r) => (
+                                  <tr key={r.id}>
+                                    <td>{r.food}</td>
+                                    <td>{r.portion || "—"}</td>
+                                    <td>{r.servings}</td>
+                                    {nutrients.map((k) => (
+                                      <td key={k}>
+                                        {r[k] == null ? "—" : r[k]}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
                           </div>
                           {!chart.rows.length && (
                             <div className="care-empty">
-                              Add the first food or copy a previous chart to
-                              save time.
+                              No meals updated by this client for this date yet.
+                              Foods logged or updated by the client will appear
+                              here automatically.
                             </div>
                           )}
                           <details className="care-details">
