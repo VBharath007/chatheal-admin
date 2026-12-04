@@ -448,7 +448,7 @@ export default function CareWorkspace({
                 ["documents", "Documents & weeks", FileText],
                 [
                   "setup",
-                  admin ? "Client setup" : "Test checklist",
+                  admin ? "Client blood test results" : "Test checklist",
                   ShieldCheck,
                 ],
               ].map(([key, title, Icon]) => {
