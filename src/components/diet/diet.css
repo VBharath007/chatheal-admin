@@ -292,6 +292,92 @@
   }
 }
 
+.diet-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.diet-popup-card {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.22);
+  border: 1px solid #d1fae5;
+  animation: dietPopupIn 0.2s ease-out;
+}
+
+@keyframes dietPopupIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.diet-popup-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: #d1fae5;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diet-popup-card h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: #0f2a24;
+}
+
+.diet-popup-desc {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.diet-popup-recipients {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.diet-popup-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.diet-popup-btn {
+  width: 100%;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+
 .diet-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

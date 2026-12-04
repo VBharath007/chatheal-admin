@@ -102,6 +102,11 @@ export default function DietScreen() {
   const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [publishPopup, setPublishPopup] = useState<{
+    week: number;
+    monday: string;
+    names: string[];
+  } | null>(null);
   const [error, setError] = useState("");
   const [reportDate, setReportDate] = useState(today());
   const [filter, setFilter] = useState("");
@@ -675,6 +680,9 @@ export default function DietScreen() {
                   disabled={!saved || !reviewed || !selectedClients.length}
                   onClick={() =>
                     void run(async () => {
+                      const recipientNames = categoryClients
+                        .filter((m) => selectedClients.includes(m.id))
+                        .map((m) => m.name);
                       await request("/plans/" + saved + "/publish", "POST", {
                         target_user_ids: selectedClients,
                       });
@@ -683,8 +691,13 @@ export default function DietScreen() {
                       setItems([]);
                       await refresh();
                       setMessage(
-                        `Published Week ${programWeek} plan to ${selectedClients.length} selected client${selectedClients.length === 1 ? "" : "s"}.`,
+                        `Published Week ${programWeek} plan to ${recipientNames.length} selected client${recipientNames.length === 1 ? "" : "s"}.`,
                       );
+                      setPublishPopup({
+                        week: programWeek,
+                        monday: week,
+                        names: recipientNames,
+                      });
                     })
                   }
                 >
@@ -1006,6 +1019,40 @@ export default function DietScreen() {
           </div>
         )}
       </fieldset>
+
+      {publishPopup && (
+        <div
+          className="diet-popup-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="diet-publish-success-title"
+          onClick={() => setPublishPopup(null)}
+        >
+          <div className="diet-popup-card" onClick={(e) => e.stopPropagation()}>
+            <div className="diet-popup-icon">
+              <CheckCircle2 size={30} />
+            </div>
+            <h3 id="diet-publish-success-title">Successfully Sent!</h3>
+            <p className="diet-popup-desc">
+              <strong>Week {publishPopup.week}</strong> diet plan ({publishPopup.monday}) has been published and sent to:
+            </p>
+            <div className="diet-popup-recipients">
+              {publishPopup.names.map((n, i) => (
+                <span key={i} className="diet-popup-chip">
+                  {n}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="primary diet-popup-btn"
+              onClick={() => setPublishPopup(null)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
