@@ -230,12 +230,6 @@ export default function DietScreen() {
         </div>
       </div>
 
-      {error && (
-        <div className="message error" role="alert">
-          <AlertCircle size={18} />
-          <span>{error}</span>
-        </div>
-      )}
       {message && (
         <div className="message" role="status">
           <CheckCircle2 size={18} />
@@ -1049,6 +1043,30 @@ export default function DietScreen() {
               onClick={() => setPublishPopup(null)}
             >
               Done
+            </button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <div
+          className="diet-popup-backdrop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="diet-error-popup-title"
+          onClick={() => setError("")}
+        >
+          <div className="diet-popup-card diet-popup-error" onClick={(e) => e.stopPropagation()}>
+            <div className="diet-popup-icon error">
+              <AlertCircle size={30} />
+            </div>
+            <h3 id="diet-error-popup-title">Notice</h3>
+            <p className="diet-popup-desc">{error}</p>
+            <button
+              type="button"
+              className="primary diet-popup-btn error"
+              onClick={() => setError("")}
+            >
+              Got it
             </button>
           </div>
         </div>

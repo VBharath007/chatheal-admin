@@ -378,6 +378,21 @@
   border-radius: 12px;
 }
 
+.diet-popup-card.diet-popup-error {
+  border-color: #fecaca;
+}
+
+.diet-popup-icon.error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.diet-popup-btn.error {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
 .diet-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
