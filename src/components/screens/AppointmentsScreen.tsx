@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useState } from "react";
 import {
   CalendarDays,
@@ -19,6 +20,7 @@ import {
 
 import { usePortal } from "../portal-context";
 import { Empty } from "../ui";
+import { api } from "@/lib/api";
 
 const fmt = (s: string) =>
   new Date(s).toLocaleString("en-IN", {
@@ -30,10 +32,72 @@ const fmt = (s: string) =>
   });
 
 export default function AppointmentsScreen() {
-  const { admin, section, setNotice, appointments, slots, open, mutate, busy } = usePortal();
+  const { admin, section, setNotice, appointments, slots, open, mutate, busy, demo, refresh } = usePortal();
   const [filter, setFilter] = useState<"all" | "confirmed" | "cancelled">(
     "all",
   );
+  const todayIST = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+  const [leaves, setLeaves] = useState<{ date: string; message: string }[]>([]);
+  const [leaveDate, setLeaveDate] = useState(todayIST);
+  const [leaveMessage, setLeaveMessage] = useState(
+    "Coach is on leave today. Consultations will resume on the next available day.",
+  );
+  const [leaveBusy, setLeaveBusy] = useState(false);
+
+  async function loadLeaves() {
+    try {
+      const list = await api("/coach-leaves", "GET", undefined, demo, admin);
+      if (Array.isArray(list)) setLeaves(list);
+    } catch {}
+  }
+
+  useEffect(() => {
+    void loadLeaves();
+  }, [demo, admin]);
+
+  const todayOnLeave = leaves.find((l) => l.date === todayIST);
+
+  async function handleSetLeave(targetDate: string, msg: string) {
+    setLeaveBusy(true);
+    try {
+      await api(
+        "/coach-leaves",
+        "POST",
+        { date: targetDate, message: msg },
+        demo,
+        admin,
+      );
+      await loadLeaves();
+      if (typeof refresh === "function") await refresh();
+      setNotice(`Leave marked for ${targetDate}. Clients will see your notice and slots on that day are hidden.`);
+    } catch (err) {
+      setNotice((err as Error)?.message || "Could not set leave date.");
+    } finally {
+      setLeaveBusy(false);
+    }
+  }
+
+  async function handleRemoveLeave(targetDate: string) {
+    setLeaveBusy(true);
+    try {
+      await api(
+        `/coach-leaves/${encodeURIComponent(targetDate)}`,
+        "DELETE",
+        undefined,
+        demo,
+        admin,
+      );
+      await loadLeaves();
+      if (typeof refresh === "function") await refresh();
+      setNotice(`Leave removed for ${targetDate}.`);
+    } catch (err) {
+      setNotice((err as Error)?.message || "Could not remove leave.");
+    } finally {
+      setLeaveBusy(false);
+    }
+  }
 
   const filteredAppointments = appointments.filter((a) => {
     if (filter === "confirmed") return a.status === "confirmed";
@@ -141,16 +205,16 @@ export default function AppointmentsScreen() {
 
             <div className="lux-client-stat-card lux-card-amber">
               <div className="lux-stat-header">
-                <span>Cancelled / Released</span>
+                <span>Cancelled</span>
                 <div className="lux-stat-icon-squircle lux-stat-icon-amber">
                   <XCircle size={18} />
                 </div>
               </div>
               <div className="lux-stat-body">
                 <strong className="lux-stat-val">{cancelledCount}</strong>
-                <span className="lux-stat-badge lux-badge-amber">Recycled</span>
+                <span className="lux-stat-badge lux-badge-amber">Closed</span>
               </div>
-              <small className="lux-stat-caption">Slots returned to schedule</small>
+              <small className="lux-stat-caption">Admin-cancelled slots stay hidden</small>
             </div>
 
             <div className="lux-client-stat-card lux-card-teal">
@@ -167,6 +231,141 @@ export default function AppointmentsScreen() {
               <small className="lux-stat-caption">Timezone auto-synchronization</small>
             </div>
           </div>
+
+          {/* Coach Leave / Day Off Management Card */}
+          {admin && (
+            <section
+              className="panel"
+              style={{
+                borderRadius: "20px",
+                border: "1px solid #fde68a",
+                background: "linear-gradient(135deg, #fffbeb 0%, #ffffff 100%)",
+                padding: "20px 24px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  flexWrap: "wrap",
+                  marginBottom: "14px",
+                }}
+              >
+                <div>
+                  <span
+                    className="eyebrow"
+                    style={{ color: "#b45309", fontWeight: 800 }}
+                  >
+                    COACH LEAVE &bull; BROADCAST NOTICE
+                  </span>
+                  <h3 style={{ margin: "4px 0 2px", fontSize: "18px" }}>
+                    Mark Leave / Hide Slots for a Day
+                  </h3>
+                  <p className="muted" style={{ margin: 0, fontSize: "13px" }}>
+                    All open time slots on a leave date are automatically hidden from clients, and your notice is shown to every client.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={leaveBusy}
+                  className={todayOnLeave ? "btn secondary" : "btn primary"}
+                  style={
+                    todayOnLeave
+                      ? { borderColor: "#dc2626", color: "#dc2626", background: "#fff5f5" }
+                      : { background: "#d97706", borderColor: "#d97706" }
+                  }
+                  onClick={() =>
+                    todayOnLeave
+                      ? void handleRemoveLeave(todayIST)
+                      : void handleSetLeave(todayIST, leaveMessage)
+                  }
+                >
+                  {todayOnLeave ? "Cancel Today's Leave" : "Mark Today Leave"}
+                </button>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "180px 1fr auto",
+                  gap: "10px",
+                  alignItems: "end",
+                }}
+              >
+                <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", fontWeight: 700 }}>
+                  Leave date
+                  <input
+                    type="date"
+                    min={todayIST}
+                    value={leaveDate}
+                    onChange={(e) => setLeaveDate(e.target.value)}
+                  />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", fontWeight: 700 }}>
+                  Message shown to all clients
+                  <input
+                    type="text"
+                    maxLength={400}
+                    value={leaveMessage}
+                    placeholder="e.g. Coach Sujitha is on emergency leave today."
+                    onChange={(e) => setLeaveMessage(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={leaveBusy || !leaveDate}
+                  className="btn primary"
+                  onClick={() => void handleSetLeave(leaveDate, leaveMessage)}
+                >
+                  Set Leave
+                </button>
+              </div>
+
+              {leaves.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" }}>
+                  {leaves.map((l) => (
+                    <span
+                      key={l.date}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        padding: "6px 12px",
+                        borderRadius: "999px",
+                        background: "#fef3c7",
+                        border: "1px solid #fcd34d",
+                        color: "#92400e",
+                        fontSize: "12.5px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>
+                        {l.date === todayIST ? `Today (${l.date})` : l.date}: {l.message}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={leaveBusy}
+                        onClick={() => void handleRemoveLeave(l.date)}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: "#b91c1c",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          padding: "0 2px",
+                        }}
+                        title="Remove leave"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Main 2-Column Scheduling Layout */}
           <div className="booking-layout">
