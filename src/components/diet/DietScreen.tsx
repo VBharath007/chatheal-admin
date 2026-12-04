@@ -26,16 +26,27 @@ type Member = {
   email: string;
   category_id: string | null;
   active: number;
+  joined?: string | null;
+  current_week?: number;
+  assigned_plans?: {
+    plan_id: string;
+    week: string;
+    program_week: number | null;
+    title: string;
+  }[];
 };
 type Plan = {
   id: string;
   category_id: string;
   category_name: string;
   week: string;
+  program_week?: number | null;
+  target_user_ids?: string[];
   title: string;
   items: Item[];
   status: string;
   recipient_count: number;
+  recipient_names?: string[];
 };
 type Report = {
   user_id: string;
@@ -81,7 +92,9 @@ export default function DietScreen() {
   const [category, setCategory] = useState("");
   const [name, setName] = useState("");
   const [week, setWeek] = useState(monday());
-  const [title, setTitle] = useState("Weekly nourishment plan");
+  const [programWeek, setProgramWeek] = useState(1);
+  const [selectedClients, setSelectedClients] = useState<string[]>([]);
+  const [title, setTitle] = useState("Week 1 nourishment plan");
   const [items, setItems] = useState<Item[]>([]);
   const [day, setDay] = useState(0);
   const [saved, setSaved] = useState("");
@@ -123,6 +136,35 @@ export default function DietScreen() {
     if (!demo && !user) return;
     void run(refresh);
   }, [demo, user?.id]);
+
+  const categoryClients = members.filter(
+    (m) => m.category_id === category && m.active,
+  );
+
+  function autoSelectClientsForWeek(
+    targetCategory: string,
+    targetProgramWeek: number,
+    targetMonday: string,
+    memberList: Member[] = members,
+  ) {
+    const eligible = memberList.filter(
+      (m) =>
+        m.category_id === targetCategory &&
+        m.active &&
+        !(m.assigned_plans || []).some((ap) => ap.week === targetMonday),
+    );
+    const matchingWeek = eligible.filter(
+      (m) => (m.current_week || 1) === targetProgramWeek,
+    );
+    setSelectedClients(
+      (matchingWeek.length ? matchingWeek : eligible).map((m) => m.id),
+    );
+  }
+
+  useEffect(() => {
+    if (!category || saved) return;
+    autoSelectClientsForWeek(category, programWeek, week, members);
+  }, [category, programWeek, week, members.length]);
 
   function dirty(next: Item[]) {
     setItems(next);
@@ -294,22 +336,46 @@ export default function DietScreen() {
         {tab === "plans" && (
           <div className="diet">
             <div className="diet-card">
-              <h3>1. Choose category &amp; week</h3>
-              <div className="diet-grid-3">
+              <h3>1. Choose category, client &amp; week</h3>
+              <div className="diet-grid-4">
                 <label>
                   Category
                   <select
                     value={category}
                     onChange={(e) => {
-                      setCategory(e.target.value);
+                      const nextCat = e.target.value;
+                      setCategory(nextCat);
                       setSaved("");
                       setReviewed(false);
+                      autoSelectClientsForWeek(nextCat, programWeek, week);
                     }}
                   >
                     <option value="">Choose category</option>
                     {cats.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.member_count})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Client program week
+                  <select
+                    value={programWeek}
+                    onChange={(e) => {
+                      const nextW = Number(e.target.value) || 1;
+                      setProgramWeek(nextW);
+                      if (/^Week \d+ nourishment plan$/i.test(title) || title === "Weekly nourishment plan") {
+                        setTitle(`Week ${nextW} nourishment plan`);
+                      }
+                      setSaved("");
+                      setReviewed(false);
+                      autoSelectClientsForWeek(category, nextW, week);
+                    }}
+                  >
+                    {Array.from({ length: 24 }, (_, idx) => idx + 1).map((wNum) => (
+                      <option key={wNum} value={wNum}>
+                        Week {wNum}{wNum === 1 ? " (Joining week)" : ""}
                       </option>
                     ))}
                   </select>
@@ -339,6 +405,103 @@ export default function DietScreen() {
                   />
                 </label>
               </div>
+
+              {category && (
+                <div className="diet-client-picker">
+                  <div className="diet-client-picker-head">
+                    <strong>
+                      Select clients in this category ({selectedClients.length} selected)
+                    </strong>
+                    {categoryClients.length > 0 && (
+                      <div className="diet-client-actions">
+                        <button
+                          type="button"
+                          onClick={() => autoSelectClientsForWeek(category, programWeek, week)}
+                        >
+                          Select Week {programWeek} clients
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedClients(
+                              categoryClients
+                                .filter((m) => !(m.assigned_plans || []).some((ap) => ap.week === week))
+                                .map((m) => m.id),
+                            )
+                          }
+                        >
+                          Select all available
+                        </button>
+                        <button type="button" onClick={() => setSelectedClients([])}>
+                          Clear
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {!categoryClients.length ? (
+                    <p className="hint" style={{ margin: 0 }}>
+                      No active clients in this category yet.{" "}
+                      <button
+                        type="button"
+                        onClick={() => setTab("members")}
+                        style={{ padding: "4px 10px", minHeight: "28px", fontSize: "12px", marginLeft: "6px" }}
+                      >
+                        Assign clients →
+                      </button>
+                    </p>
+                  ) : (
+                    <div className="diet-client-grid">
+                      {categoryClients.map((m) => {
+                        const alreadyForWeek = (m.assigned_plans || []).find(
+                          (ap) => ap.week === week,
+                        );
+                        const isSelected = selectedClients.includes(m.id);
+                        const clientWeek = m.current_week || 1;
+                        const matchesWeek = clientWeek === programWeek;
+                        return (
+                          <label
+                            key={m.id}
+                            className={`diet-client-chip ${isSelected ? "selected" : ""} ${alreadyForWeek ? "disabled" : ""}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              disabled={Boolean(alreadyForWeek)}
+                              onChange={(e) => {
+                                setSaved("");
+                                setReviewed(false);
+                                if (e.target.checked) {
+                                  setSelectedClients((prev) => [...new Set([...prev, m.id])]);
+                                } else {
+                                  setSelectedClients((prev) => prev.filter((id) => id !== m.id));
+                                }
+                              }}
+                            />
+                            <span className="diet-client-meta">
+                              <b>{m.name}</b>
+                              <small>{m.email}</small>
+                              <span
+                                className={`diet-week-badge ${
+                                  alreadyForWeek
+                                    ? "assigned"
+                                    : matchesWeek
+                                      ? "match"
+                                      : ""
+                                }`}
+                              >
+                                {alreadyForWeek
+                                  ? `Already sent ${alreadyForWeek.program_week ? `Week ${alreadyForWeek.program_week}` : "plan"} for ${week}`
+                                  : `On Week ${clientWeek}${m.joined ? ` · Joined ${m.joined}` : ""}`}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <label className="spaced">
                 Import weekly Excel (.xlsx)
@@ -470,19 +633,22 @@ export default function DietScreen() {
               <div className="diet-actions-bar">
                 <button
                   type="button"
-                  disabled={!category || !items.length}
+                  disabled={!category || !items.length || !selectedClients.length}
                   onClick={() =>
                     void run(async () => {
                       const p = await request("/plans", "POST", {
+                        id: saved || undefined,
                         category_id: category,
                         week,
+                        program_week: programWeek,
+                        target_user_ids: selectedClients,
                         title,
                         items,
                       });
                       setSaved(p.id);
                       await refresh();
                       setMessage(
-                        "Draft saved. Clients cannot see it until you publish.",
+                        `Draft saved for Week ${programWeek} (${selectedClients.length} client${selectedClients.length === 1 ? "" : "s"}). Clients cannot see it until you publish.`,
                       );
                     })
                   }
@@ -492,42 +658,43 @@ export default function DietScreen() {
                 <button
                   type="button"
                   className="primary"
-                  disabled={!saved || !reviewed}
+                  disabled={!saved || !reviewed || !selectedClients.length}
                   onClick={() =>
                     void run(async () => {
-                      await request("/plans/" + saved + "/publish", "POST", {});
+                      await request("/plans/" + saved + "/publish", "POST", {
+                        target_user_ids: selectedClients,
+                      });
                       setSaved("");
                       setReviewed(false);
                       setItems([]);
                       await refresh();
                       setMessage(
-                        "Published successfully. Assigned clients can now open their daily plan.",
+                        `Published Week ${programWeek} plan to ${selectedClients.length} selected client${selectedClients.length === 1 ? "" : "s"}.`,
                       );
                     })
                   }
                 >
                   <Send size={14} />
-                  <span>Publish to category</span>
+                  <span>
+                    Publish to selected client{selectedClients.length === 1 ? "" : "s"} ({selectedClients.length})
+                  </span>
                 </button>
               </div>
 
               <p className="hint spaced">
-                Recipients:{" "}
-                {members
-                  .filter((m) => m.category_id === category && m.active)
+                Recipients (Week {programWeek}):{" "}
+                {categoryClients
+                  .filter((m) => selectedClients.includes(m.id))
                   .map((m) => m.name)
-                  .join(", ") || "No active clients assigned"}
-                . Publishing locks this week; it does not send email or
-                WhatsApp messages.
+                  .join(", ") || "No clients selected"}
+                . Only the selected clients receive this plan; other clients in this category keep their own week plan.
               </p>
 
               {(!category ||
                 !items.length ||
                 !saved ||
                 !reviewed ||
-                !members.some(
-                  (m) => m.category_id === category && m.active,
-                )) && (
+                !selectedClients.length) && (
                 <div
                   className="message spaced"
                   style={{
@@ -541,20 +708,15 @@ export default function DietScreen() {
                   <span>
                     {!category
                       ? "Step 1: Choose a Category at the top."
-                      : !items.length
-                        ? "Step 2: Import an .xlsx file or add at least 1 food item."
-                        : !saved
-                          ? "Next step: Click 'Save draft' first to unlock Publish."
-                          : !reviewed
-                            ? "Next step: Tick the review checkbox above to unlock Publish."
-                            : "Next step: Assign at least 1 active client to this category in 'Categories & clients' before publishing."}
+                      : !selectedClients.length
+                        ? "Step 1: Select at least 1 client in this category."
+                        : !items.length
+                          ? "Step 2: Import an .xlsx file or add at least 1 food item."
+                          : !saved
+                            ? "Next step: Click 'Save draft' first to unlock Publish."
+                            : "Next step: Tick the review checkbox above to unlock Publish."}
                   </span>
-                  {saved &&
-                    reviewed &&
-                    category &&
-                    !members.some(
-                      (m) => m.category_id === category && m.active,
-                    ) && (
+                  {category && !categoryClients.length && (
                       <button
                         type="button"
                         onClick={() => setTab("members")}
@@ -575,12 +737,17 @@ export default function DietScreen() {
                   <div className="diet-item-row">
                     <div>
                       <b>
-                        {p.category_name} · {p.week}
+                        {p.category_name}
+                        {p.program_week ? ` · Week ${p.program_week}` : ""} · {p.week}
                       </b>
                       <p className="hint" style={{ marginTop: "4px" }}>
                         {p.title} · {p.status}
                         {p.status === "published"
-                          ? ` · ${p.recipient_count} clients`
+                          ? ` · ${
+                              p.recipient_names?.length
+                                ? p.recipient_names.join(", ")
+                                : `${p.recipient_count} clients`
+                            }`
                           : ""}
                       </p>
                     </div>
@@ -590,6 +757,10 @@ export default function DietScreen() {
                         onClick={() => {
                           setCategory(p.category_id);
                           setWeek(p.week);
+                          setProgramWeek(p.program_week || 1);
+                          if (Array.isArray(p.target_user_ids) && p.target_user_ids.length) {
+                            setSelectedClients(p.target_user_ids);
+                          }
                           setTitle(p.title);
                           setItems(p.items);
                           setSaved(p.id);
