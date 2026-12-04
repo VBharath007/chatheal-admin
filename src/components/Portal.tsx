@@ -78,6 +78,7 @@ const adminNav = [
 ] as const;
 import { usePortalState } from "./portal-state";
 import { PortalContext } from "./portal-context";
+import NotificationComposer from "./NotificationComposer";
 import ShareRecipeModal from "./screens/ShareRecipeModal";
 import LiveMeetingRoom from "./LiveMeetingRoom";
 export default function Portal({
@@ -584,6 +585,7 @@ export default function Portal({
               <b>{nav.find((n) => n[1] === path)?.[0] || "Settings"}</b>
             </div>
             <div className="topbar-right">
+              <NotificationComposer clients={state.clients} demo={state.demo} />
               <span className="lux-clock-pill">
                 <Clock size={13} />
                 <span>
