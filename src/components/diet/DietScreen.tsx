@@ -111,6 +111,7 @@ export default function DietScreen() {
   const [error, setError] = useState("");
   const [reportDate, setReportDate] = useState(today());
   const [filter, setFilter] = useState("");
+  const [memberCategoryFilter, setMemberCategoryFilter] = useState("all");
   const [historyCategory, setHistoryCategory] = useState("all");
   const [reports, setReports] = useState<Report[]>([]);
 
@@ -287,16 +288,39 @@ export default function DietScreen() {
 
             {cats.length > 0 && (
               <div className="diet-pills-wrap">
-                {cats.map((c) => (
-                  <span key={c.id} className="pill">
-                    {c.name} · {c.member_count} members
-                  </span>
-                ))}
+                <button
+                  type="button"
+                  className={`diet-history-tab ${memberCategoryFilter === "all" ? "active" : ""}`}
+                  onClick={() => setMemberCategoryFilter("all")}
+                >
+                  All clients ({members.length})
+                </button>
+                {cats.map((c) => {
+                  const isActive = memberCategoryFilter === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`diet-history-tab ${isActive ? "active" : ""}`}
+                      onClick={() =>
+                        setMemberCategoryFilter(isActive ? "all" : c.id)
+                      }
+                    >
+                      {c.name} · {c.member_count} {c.member_count === 1 ? "member" : "members"}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             <div className="spaced">
-              {members.map((m) => (
+              {members
+                .filter(
+                  (m) =>
+                    memberCategoryFilter === "all" ||
+                    m.category_id === memberCategoryFilter,
+                )
+                .map((m) => (
                 <div className="member" key={m.id}>
                   <span>
                     <b>{m.name}</b>
@@ -329,6 +353,20 @@ export default function DietScreen() {
                   </label>
                 </div>
               ))}
+              {members.length > 0 &&
+                !members.some(
+                  (m) =>
+                    memberCategoryFilter === "all" ||
+                    m.category_id === memberCategoryFilter,
+                ) && (
+                  <p className="hint spaced">
+                    No clients assigned to{" "}
+                    <strong>
+                      {cats.find((c) => c.id === memberCategoryFilter)?.name || "this category"}
+                    </strong>{" "}
+                    yet.
+                  </p>
+                )}
               {!members.length && (
                 <p className="hint spaced">
                   Create clients in the Clients page first.
