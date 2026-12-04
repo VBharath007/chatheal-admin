@@ -43,6 +43,66 @@ type PublicAssessment = {
   created_at: string;
 };
 
+const DIET_TYPE_LABELS: Record<string, string> = {
+  veg: "Vegetarian",
+  non_veg: "Non-Vegetarian",
+  eggetarian: "Eggetarian",
+  vegan: "Vegan",
+  jain: "Jain / Sattvic",
+};
+
+const CONDITION_LABELS: Record<string, string> = {
+  pcod: "PCOD / PCOS",
+  thyroid: "Thyroid Imbalance",
+  diabetes: "Diabetes / Blood Sugar",
+  cholesterol: "Cholesterol / Heart",
+  fatty_liver: "Fatty Liver",
+  weight: "Weight & Stubborn Fat",
+  gut: "Gut Health & Bloating",
+  fatigue: "Tiredness / Low Energy",
+  hair_skin: "Hair Fall & Skin Concerns",
+  hypertension: "High Blood Pressure (BP)",
+  general: "None / Stay Healthy",
+  other: "Other Health Concern",
+};
+
+const GOAL_LABELS: Record<string, string> = {
+  fat_loss: "Weight & Fat Loss",
+  muscle_tone: "Strength & Toning",
+  hormone_balance: "Hormone Balance",
+  gut_reset: "Better Digestion",
+  restorative_sleep: "Deep Sleep & Less Stress",
+  disease_reversal: "Improve Health Reports",
+  glowing_skin: "Glowing Skin & Hair",
+};
+
+const formatDietType = (raw?: string) => {
+  const key = String(raw || "").trim();
+  return DIET_TYPE_LABELS[key] || DIET_TYPE_LABELS[key.toLowerCase()] || key || "—";
+};
+
+const formatConditions = (list?: string[], otherText?: string) => {
+  if (!Array.isArray(list) || !list.length) return otherText?.trim() || "—";
+  const mapped = list.map((c) => {
+    const key = String(c || "").trim();
+    if (key === "other" && otherText?.trim()) {
+      return `Other: ${otherText.trim()}`;
+    }
+    return CONDITION_LABELS[key] || CONDITION_LABELS[key.toLowerCase()] || key;
+  });
+  return mapped.join(", ");
+};
+
+const formatGoals = (list?: string[]) => {
+  if (!Array.isArray(list) || !list.length) return "—";
+  return list
+    .map((g) => {
+      const key = String(g || "").trim();
+      return GOAL_LABELS[key] || GOAL_LABELS[key.toLowerCase()] || key;
+    })
+    .join(", ");
+};
+
 const PACKAGES = [
   "1-Month Kickstart",
   "3-Month Metabolic Reset",
@@ -339,19 +399,15 @@ export default function AssessmentRequestsScreen() {
                     <strong>Height / Weight:</strong> {item.data?.heightCm || "—"} cm / {item.data?.weightKg || "—"} kg
                   </div>
                   <div>
-                    <strong>Diet Type:</strong> {item.data?.dietType || "—"}
+                    <strong>Diet Type:</strong> {formatDietType(item.data?.dietType)}
                   </div>
                   <div>
                     <strong>Conditions:</strong>{" "}
-                    {Array.isArray(item.data?.healthConditions) && item.data.healthConditions.length
-                      ? item.data.healthConditions.join(", ")
-                      : "—"}
+                    {formatConditions(item.data?.healthConditions, item.data?.otherCondition)}
                   </div>
                   <div>
                     <strong>Goals:</strong>{" "}
-                    {Array.isArray(item.data?.wellnessGoals) && item.data.wellnessGoals.length
-                      ? item.data.wellnessGoals.join(", ")
-                      : "—"}
+                    {formatGoals(item.data?.wellnessGoals)}
                   </div>
                   {item.assigned_plan && (
                     <div style={{ gridColumn: "1 / -1", color: "#065f46" }}>
