@@ -110,6 +110,7 @@ export default function DietScreen() {
   const [error, setError] = useState("");
   const [reportDate, setReportDate] = useState(today());
   const [filter, setFilter] = useState("");
+  const [historyCategory, setHistoryCategory] = useState("all");
   const [reports, setReports] = useState<Report[]>([]);
 
   async function refresh() {
@@ -751,52 +752,152 @@ export default function DietScreen() {
             </div>
 
             <div className="diet-card">
-              <h3>Saved weeks</h3>
-              {!plans.length && <p className="hint">No plans yet.</p>}
-              {plans.map((p) => (
-                <div className="item" key={p.id}>
-                  <div className="diet-item-row">
-                    <div>
-                      <b>
-                        {p.category_name}
-                        {p.program_week ? ` · Week ${p.program_week}` : ""} · {p.week}
-                      </b>
-                      <p className="hint" style={{ marginTop: "4px" }}>
-                        {p.title} · {p.status}
-                        {p.status === "published"
-                          ? ` · ${
-                              p.recipient_names?.length
-                                ? p.recipient_names.join(", ")
-                                : `${p.recipient_count} clients`
-                            }`
-                          : ""}
-                      </p>
-                    </div>
-                    {p.status === "draft" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCategory(p.category_id);
-                          setWeek(p.week);
-                          setProgramWeek(p.program_week || 1);
-                          if (Array.isArray(p.target_user_ids) && p.target_user_ids.length) {
-                            setSelectedClients(p.target_user_ids);
-                          }
-                          setTitle(p.title);
-                          setItems(p.items);
-                          setSaved(p.id);
-                          setReviewed(false);
-                          setWarnings([]);
-                          setDay(0);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                      >
-                        Edit draft
-                      </button>
-                    )}
-                  </div>
+              <div className="diet-history-head">
+                <div>
+                  <h3>Plan history by category</h3>
+                  <p className="hint" style={{ marginTop: "2px" }}>
+                    Plans are grouped separately by category. Click <strong>Reuse &amp; Edit</strong> on any past plan to customize and send it to another client.
+                  </p>
                 </div>
-              ))}
+              </div>
+
+              {!plans.length ? (
+                <p className="hint">No plans yet.</p>
+              ) : (
+                <>
+                  <div className="diet-history-tabs">
+                    <button
+                      type="button"
+                      className={`diet-history-tab ${historyCategory === "all" ? "active" : ""}`}
+                      onClick={() => setHistoryCategory("all")}
+                    >
+                      All categories ({plans.length})
+                    </button>
+                    {Array.from(
+                      new Map(plans.map((p) => [p.category_id, p.category_name])).entries(),
+                    ).map(([catId, catName]) => {
+                      const count = plans.filter((p) => p.category_id === catId).length;
+                      return (
+                        <button
+                          key={catId}
+                          type="button"
+                          className={`diet-history-tab ${historyCategory === catId ? "active" : ""}`}
+                          onClick={() => setHistoryCategory(catId)}
+                        >
+                          {catName} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="diet-history-groups">
+                    {Array.from(
+                      new Map(
+                        plans
+                          .filter((p) => historyCategory === "all" || p.category_id === historyCategory)
+                          .map((p) => [p.category_id, p.category_name]),
+                      ).entries(),
+                    ).map(([catId, catName]) => {
+                      const groupPlans = plans.filter((p) => p.category_id === catId);
+                      return (
+                        <div key={catId} className="diet-history-group">
+                          <div className="diet-history-group-title">
+                            <span>{catName}</span>
+                            <small>{groupPlans.length} plan{groupPlans.length === 1 ? "" : "s"}</small>
+                          </div>
+
+                          {groupPlans.map((p) => (
+                            <div className="diet-history-card" key={p.id}>
+                              <div className="diet-history-info">
+                                <div className="diet-history-badges">
+                                  {p.program_week ? (
+                                    <span className="diet-week-badge match">Week {p.program_week}</span>
+                                  ) : null}
+                                  <span
+                                    className={`diet-status-pill ${
+                                      p.status === "published" ? "published" : "draft"
+                                    }`}
+                                  >
+                                    {p.status === "published" ? "Published" : "Draft"}
+                                  </span>
+                                  <span className="diet-history-date">Monday · {p.week}</span>
+                                </div>
+                                <b className="diet-history-title">{p.title}</b>
+                                <div className="diet-history-meta">
+                                  <span>{p.items?.length || 0} food items</span>
+                                  {p.status === "published" && (
+                                    <span>
+                                      · Sent to:{" "}
+                                      <strong>
+                                        {p.recipient_names?.length
+                                          ? p.recipient_names.join(", ")
+                                          : `${p.recipient_count} client${p.recipient_count === 1 ? "" : "s"}`}
+                                      </strong>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="diet-history-actions">
+                                {p.status === "draft" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCategory(p.category_id);
+                                      setWeek(p.week);
+                                      setProgramWeek(p.program_week || 1);
+                                      if (Array.isArray(p.target_user_ids) && p.target_user_ids.length) {
+                                        setSelectedClients(p.target_user_ids);
+                                      }
+                                      setTitle(p.title);
+                                      setItems(p.items);
+                                      setSaved(p.id);
+                                      setReviewed(false);
+                                      setWarnings([]);
+                                      setDay(0);
+                                      window.scrollTo({ top: 0, behavior: "smooth" });
+                                    }}
+                                  >
+                                    Edit draft
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="diet-reuse-btn"
+                                    onClick={() => {
+                                      const nextWeekNum = p.program_week || 1;
+                                      setCategory(p.category_id);
+                                      setProgramWeek(nextWeekNum);
+                                      setTitle(p.title);
+                                      setItems(
+                                        (p.items || []).map((it) => ({
+                                          ...it,
+                                          id: crypto.randomUUID(),
+                                        })),
+                                      );
+                                      setSaved("");
+                                      setReviewed(false);
+                                      setWarnings([]);
+                                      setDay(0);
+                                      autoSelectClientsForWeek(p.category_id, nextWeekNum, week);
+                                      setMessage(
+                                        `Loaded "${p.title}" into editor. Choose client(s), edit if needed, and click Save draft to publish.`,
+                                      );
+                                      window.scrollTo({ top: 0, behavior: "smooth" });
+                                    }}
+                                  >
+                                    Reuse &amp; Edit
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}

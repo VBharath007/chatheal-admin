@@ -393,6 +393,163 @@
   color: #ffffff;
 }
 
+.diet-history-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.diet-history-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.diet-history-tab {
+  padding: 6px 13px;
+  min-height: 32px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.diet-history-tab.active {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+.diet-history-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.diet-history-group {
+  border: 1px solid #e2ece7;
+  border-radius: 16px;
+  padding: 14px;
+  background: #f9fcfa;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diet-history-group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2ece7;
+}
+
+.diet-history-group-title span {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f3d34;
+}
+
+.diet-history-group-title small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.diet-history-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.diet-history-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.diet-history-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diet-status-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diet-status-pill.published {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.diet-status-pill.draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.diet-history-date {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.diet-history-title {
+  font-size: 14px;
+  color: #0f2a24;
+}
+
+.diet-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.diet-history-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.diet-reuse-btn {
+  padding: 7px 14px;
+  min-height: 34px;
+  border-radius: 10px;
+  background: #f0fdfa;
+  border: 1.5px solid #0d9488;
+  color: #0f766e;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.diet-reuse-btn:hover {
+  background: #0d9488;
+  color: #ffffff;
+}
+
 .diet-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
