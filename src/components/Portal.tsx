@@ -70,7 +70,7 @@ const adminNav = [
   ["Clients", "/clients", Users],
   ["Assessments", "/assessments", ClipboardCheck],
   ["Diet studio", "/diet", Utensils],
-  ["Content library", "/discover", BookOpen],
+  ["Recipes & Guides", "/discover", BookOpen],
   ["Package studio", "/packages", Package],
   ["Appointments", "/appointments", CalendarDays],
   ["Live sessions", "/sessions", Video],
@@ -783,8 +783,8 @@ export default function Portal({
             eyebrow={
               ({
                 content: selected
-                  ? "CONTENT LIBRARY • EDIT"
-                  : "CONTENT LIBRARY • ADD NEW",
+                  ? "RECIPES & GUIDES • EDIT"
+                  : "RECIPES & GUIDES • ADD NEW",
                 detail: "RESOURCE DETAILS",
                 client: "CLIENTS • ADD NEW",
                 clientEdit: "CLIENT PROFILE • EDIT",
@@ -798,7 +798,7 @@ export default function Portal({
                 live: "LIVE VIDEO • NEW CALL",
                 join: "LIVE VIDEO CALL",
                 food: "FOOD DIARY • LOG MEAL",
-                deleteContent: "CONTENT LIBRARY • REMOVE",
+                deleteContent: "RECIPES & GUIDES • REMOVE",
               } as Record<string, string>)[modal] || "COACH WORKSPACE"
             }
             title={
@@ -1615,7 +1615,7 @@ export default function Portal({
             {modal === "deleteContent" && (
               <div className="confirm-modal-box">
                 <p style={{ fontSize: "14px", color: "var(--ink)", lineHeight: 1.6, marginBottom: "24px" }}>
-                  Are you sure you want to remove <strong>{selected?.title}</strong>? This resource will be permanently removed from your content library.
+                  Are you sure you want to remove <strong>{selected?.title}</strong>? This item will be permanently removed from your recipes and guides.
                 </p>
                 <div className="modal-actions-bar">
                   <div />

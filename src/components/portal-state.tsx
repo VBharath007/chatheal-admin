@@ -47,7 +47,7 @@ const adminNav = [
   ["Clients", "/clients", Users],
   ["Assessments", "/assessments", ClipboardCheck],
   ["Diet studio", "/diet", Utensils],
-  ["Content library", "/discover", BookOpen],
+  ["Recipes & Guides", "/discover", BookOpen],
   ["Package studio", "/packages", Package],
   ["Appointments", "/appointments", CalendarDays],
   ["Live sessions", "/sessions", Video],
