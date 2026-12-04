@@ -698,7 +698,9 @@ export default function CareWorkspace({
                     <details className="care-details">
                       <summary>Recent charts</summary>
                       <div className="care-history">
-                        {data.history.map((h) => (
+                        {Array.from(
+                          new Map(data.history.map((h) => [h.date, h])).values(),
+                        ).map((h) => (
                           <button
                             type="button"
                             key={h.date}
