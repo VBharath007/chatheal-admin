@@ -94,7 +94,8 @@ export default function DietScreen() {
   const [week, setWeek] = useState(monday());
   const [programWeek, setProgramWeek] = useState(1);
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
-  const [title, setTitle] = useState("Week 1 nourishment plan");
+  const [title, setTitle] = useState("Week 1 Diet Plan");
+  const [titleEdited, setTitleEdited] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [day, setDay] = useState(0);
   const [saved, setSaved] = useState("");
@@ -170,7 +171,11 @@ export default function DietScreen() {
   useEffect(() => {
     if (!category || saved) return;
     autoSelectClientsForWeek(category, programWeek, week, members);
-  }, [category, programWeek, week, members.length]);
+    if (!titleEdited) {
+      const catName = cats.find((c) => c.id === category)?.name;
+      setTitle(catName ? `${catName} · Week ${programWeek} Diet Plan` : `Week ${programWeek} Diet Plan`);
+    }
+  }, [category, programWeek, week, members.length, cats.length]);
 
   function dirty(next: Item[]) {
     setItems(next);
@@ -348,6 +353,10 @@ export default function DietScreen() {
                       setSaved("");
                       setReviewed(false);
                       autoSelectClientsForWeek(nextCat, programWeek, week);
+                      if (!titleEdited) {
+                        const catName = cats.find((c) => c.id === nextCat)?.name;
+                        setTitle(catName ? `${catName} · Week ${programWeek} Diet Plan` : `Week ${programWeek} Diet Plan`);
+                      }
                     }}
                   >
                     <option value="">Choose category</option>
@@ -365,8 +374,9 @@ export default function DietScreen() {
                     onChange={(e) => {
                       const nextW = Number(e.target.value) || 1;
                       setProgramWeek(nextW);
-                      if (/^Week \d+ nourishment plan$/i.test(title) || title === "Weekly nourishment plan") {
-                        setTitle(`Week ${nextW} nourishment plan`);
+                      if (!titleEdited) {
+                        const catName = cats.find((c) => c.id === category)?.name;
+                        setTitle(catName ? `${catName} · Week ${nextW} Diet Plan` : `Week ${nextW} Diet Plan`);
                       }
                       setSaved("");
                       setReviewed(false);
@@ -399,6 +409,7 @@ export default function DietScreen() {
                     value={title}
                     onChange={(e) => {
                       setTitle(e.target.value);
+                      setTitleEdited(true);
                       setSaved("");
                       setReviewed(false);
                     }}
