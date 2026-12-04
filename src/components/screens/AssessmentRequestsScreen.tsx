@@ -34,6 +34,7 @@ type PublicAssessment = {
   };
   status: "submitted" | "reviewed" | "paid";
   owner_message: string;
+  assigned_plan?: string;
   recommended_package: string;
   selected_package: string;
   amount: number;
@@ -48,12 +49,25 @@ const PACKAGES = [
   "6-Month Transformation",
 ];
 
+const PLAN_OPTIONS = [
+  "Weight Loss Plan",
+  "Hormone Balance Plan",
+  "Gut Health Plan",
+  "Therapeutic Nutrition Plan",
+  "Muscle Gain Plan",
+  "Weight Loss + Gut Health Plan",
+  "PCOD / PCOS Recovery Plan",
+  "Thyroid & Metabolic Plan",
+  "Diabetes / Blood Sugar Plan",
+  "Complete Wellness Plan",
+];
+
 export default function AssessmentRequestsScreen() {
   const { demo, user } = usePortal();
   const [items, setItems] = useState<PublicAssessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "submitted" | "reviewed" | "paid">("all");
-  const [replies, setReplies] = useState<Record<string, { msg: string; pkg: string }>>({});
+  const [replies, setReplies] = useState<Record<string, { msg: string; pkg: string; plan: string }>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -76,6 +90,7 @@ export default function AssessmentRequestsScreen() {
             next[r.id] = {
               msg: r.owner_message || "",
               pkg: r.recommended_package || PACKAGES[1],
+              plan: r.assigned_plan || r.data?.recommendedPlan || PLAN_OPTIONS[0],
             };
           }
         }
@@ -105,9 +120,10 @@ export default function AssessmentRequestsScreen() {
       const updated = await api(`/public-assessments/${id}/reply`, "POST", {
         owner_message: draft.msg.trim(),
         recommended_package: draft.pkg || "",
+        assigned_plan: draft.plan || "",
       });
       setItems((old) => old.map((x) => (x.id === id ? updated : x)));
-      setNotice("Return message & payment option sent to client!");
+      setNotice("Assigned plan & coach message sent to client!");
     } catch (e) {
       setError((e as Error)?.message || "Failed to send reply.");
     } finally {
@@ -337,10 +353,9 @@ export default function AssessmentRequestsScreen() {
                       ? item.data.wellnessGoals.join(", ")
                       : "—"}
                   </div>
-                  {item.data?.recommendedPlan && (
+                  {item.assigned_plan && (
                     <div style={{ gridColumn: "1 / -1", color: "#065f46" }}>
-                      <strong>Recommended Plan:</strong> {item.data.recommendedPlan}
-                      {item.data.recommendationReason ? ` — ${item.data.recommendationReason}` : ""}
+                      <strong>Coach Assigned Plan:</strong> {item.assigned_plan}
                     </div>
                   )}
                 </div>
@@ -367,15 +382,60 @@ export default function AssessmentRequestsScreen() {
                   style={{
                     marginTop: "14px",
                     display: "grid",
-                    gap: "10px",
+                    gap: "12px",
                     borderTop: "1px solid #e2e8f0",
-                    paddingTop: "12px",
+                    paddingTop: "14px",
                   }}
                 >
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 220px", gap: "10px" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                      gap: "10px",
+                    }}
+                  >
+                    <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", fontWeight: 700, color: "#0f2a24" }}>
+                      Assign Client Plan
+                      <select
+                        value={draft.plan}
+                        onChange={(e) =>
+                          setReplies((old) => ({
+                            ...old,
+                            [item.id]: { ...draft, plan: e.target.value },
+                          }))
+                        }
+                      >
+                        {PLAN_OPTIONS.map((pl) => (
+                          <option key={pl} value={pl}>
+                            {pl}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", fontWeight: 700, color: "#0f2a24" }}>
+                      Package Option
+                      <select
+                        value={draft.pkg}
+                        onChange={(e) =>
+                          setReplies((old) => ({
+                            ...old,
+                            [item.id]: { ...draft, pkg: e.target.value },
+                          }))
+                        }
+                      >
+                        {PACKAGES.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", fontWeight: 700, color: "#0f2a24" }}>
+                    Coach Message for Client
                     <textarea
                       rows={2}
-                      placeholder="Write your return message / consultation advice + payment instruction for the client..."
+                      placeholder="Write your personalized plan guidance and payment instruction for this client..."
                       value={draft.msg}
                       onChange={(e) =>
                         setReplies((old) => ({
@@ -384,22 +444,7 @@ export default function AssessmentRequestsScreen() {
                         }))
                       }
                     />
-                    <select
-                      value={draft.pkg}
-                      onChange={(e) =>
-                        setReplies((old) => ({
-                          ...old,
-                          [item.id]: { ...draft, pkg: e.target.value },
-                        }))
-                      }
-                    >
-                      {PACKAGES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  </label>
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <button
                       type="button"
@@ -411,8 +456,8 @@ export default function AssessmentRequestsScreen() {
                       {busyId === item.id
                         ? "Sending..."
                         : isReviewed || isPaid
-                          ? "Update Return Message"
-                          : "Send Return Message & Payment Option"}
+                          ? "Update Assigned Plan & Message"
+                          : "Assign Plan & Send to Client"}
                     </button>
                   </div>
                 </div>
