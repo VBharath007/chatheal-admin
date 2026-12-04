@@ -534,41 +534,6 @@ export default function CareWorkspace({
                               here automatically.
                             </div>
                           )}
-                          <details className="care-details">
-                            <summary>Targets for this date</summary>
-                            <p>
-                              These targets stay with this chart. Use client
-                              setup for defaults.
-                            </p>
-                            <div className="care-grid">
-                              {["calories_min", ...nutrients, "water"].map(
-                                (k) => (
-                                  <NumberField
-                                    key={k}
-                                    label={
-                                      k === "calories"
-                                        ? "Energy maximum (kcal)"
-                                        : labels[k]
-                                    }
-                                    value={chart.targets[k as keyof Targets]}
-                                    onChange={(n) =>
-                                      updateChart({
-                                        targets: { ...chart.targets, [k]: n },
-                                      })
-                                    }
-                                  />
-                                ),
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateChart({ targets: { ...profile.targets } })
-                              }
-                            >
-                              Use client’s default targets
-                            </button>
-                          </details>
                           <label>
                             Note for the client
                             <textarea
