@@ -162,7 +162,7 @@
   gap: 10px;
 }
 
-.diet-client-chip {
+.diet button.diet-client-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -172,24 +172,29 @@
   border-radius: 14px;
   background: #ffffff;
   border: 1.5px solid #dcebe4;
+  color: #0f2a24;
   text-align: left;
   cursor: pointer;
+  white-space: normal;
   transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
-.diet-client-chip:hover:not(:disabled) {
+.diet button.diet-client-chip:hover:not(:disabled) {
   border-color: #6ee7b7;
+  background: #f6fdf9;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(15, 42, 36, 0.06);
 }
 
-.diet-client-chip.selected {
+.diet button.diet-client-chip.selected,
+.diet button.diet-client-chip.selected:hover:not(:disabled) {
   border-color: #0d9488;
   background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);
+  color: #0f2a24;
   box-shadow: 0 4px 14px rgba(13, 148, 136, 0.14);
 }
 
-.diet-client-chip.disabled {
+.diet button.diet-client-chip.disabled {
   opacity: 0.62;
   cursor: not-allowed;
   background: #f8fafc;
@@ -416,9 +421,9 @@
   margin-bottom: 16px;
 }
 
-.diet-history-tab {
-  padding: 6px 13px;
-  min-height: 32px;
+.diet button.diet-history-tab {
+  padding: 6px 14px;
+  min-height: 34px;
   border-radius: 999px;
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
@@ -429,16 +434,16 @@
   transition: all 0.15s ease;
 }
 
-.diet-history-tab:hover:not(.active) {
+.diet button.diet-history-tab:hover:not(.active):not(:disabled) {
   background: #e2e8f0;
   border-color: #94a3b8;
   color: #0f172a;
 }
 
-.diet-history-tab.active,
-.diet-history-tab.active:hover {
-  background: #0d9488;
-  border-color: #0d9488;
+.diet button.diet-history-tab.active,
+.diet button.diet-history-tab.active:hover:not(:disabled) {
+  background: #0d7261;
+  border-color: #0d7261;
   color: #ffffff;
 }
 
@@ -547,9 +552,9 @@
   flex-shrink: 0;
 }
 
-.diet-reuse-btn {
+.diet button.diet-reuse-btn {
   padding: 7px 14px;
-  min-height: 34px;
+  min-height: 36px;
   border-radius: 10px;
   background: #f0fdfa;
   border: 1.5px solid #0d9488;
@@ -560,8 +565,9 @@
   transition: all 0.15s ease;
 }
 
-.diet-reuse-btn:hover {
-  background: #0d9488;
+.diet button.diet-reuse-btn:hover:not(:disabled) {
+  background: #0d7261;
+  border-color: #0d7261;
   color: #ffffff;
 }
 

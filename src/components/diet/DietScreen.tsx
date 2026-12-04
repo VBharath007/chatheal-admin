@@ -149,6 +149,12 @@ export default function DietScreen() {
     (m) => m.category_id === category && m.active,
   );
 
+  function formatHistoryTitle(p: Plan) {
+    return /^(?:Week \d+|Weekly) nourishment plan$/i.test(String(p.title || "").trim())
+      ? `${p.category_name} · ${p.program_week ? `Week ${p.program_week} ` : ""}Diet Plan`
+      : p.title;
+  }
+
   function autoSelectClientsForWeek(
     targetCategory: string,
     targetProgramWeek: number,
@@ -871,7 +877,7 @@ export default function DietScreen() {
                                   </span>
                                   <span className="diet-history-date">Monday · {p.week}</span>
                                 </div>
-                                <b className="diet-history-title">{p.title}</b>
+                                <b className="diet-history-title">{formatHistoryTitle(p)}</b>
                                 <div className="diet-history-meta">
                                   <span>{p.items?.length || 0} food items</span>
                                   {p.status === "published" && (
@@ -915,9 +921,11 @@ export default function DietScreen() {
                                     className="diet-reuse-btn"
                                     onClick={() => {
                                       const nextWeekNum = p.program_week || 1;
+                                      const cleanTitle = formatHistoryTitle(p);
                                       setCategory(p.category_id);
                                       setProgramWeek(nextWeekNum);
-                                      setTitle(p.title);
+                                      setTitle(cleanTitle);
+                                      setTitleEdited(true);
                                       setItems(
                                         (p.items || []).map((it) => ({
                                           ...it,
@@ -930,7 +938,7 @@ export default function DietScreen() {
                                       setDay(0);
                                       autoSelectClientsForWeek(p.category_id, nextWeekNum, week);
                                       setMessage(
-                                        `Loaded "${p.title}" into editor. Choose client(s), edit if needed, and click Save draft to publish.`,
+                                        `Loaded "${cleanTitle}" into editor. Choose client(s), edit if needed, and click Save draft to publish.`,
                                       );
                                       window.scrollTo({ top: 0, behavior: "smooth" });
                                     }}
