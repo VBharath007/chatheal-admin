@@ -146,11 +146,13 @@ export function Chart({
   goal = 2000,
   selectedDate,
   onSelectDate,
+  showGoalLabel = true,
 }: {
   data: RecordData[];
   goal?: number;
   selectedDate?: string;
   onSelectDate?: (date: string) => void;
+  showGoalLabel?: boolean;
 }) {
   const days =
     data.length === 7 && data.every((x) => x.date)
@@ -194,9 +196,11 @@ export function Chart({
         className="chart-goal"
         style={{ bottom: `${Math.min(95, (goal / max) * 100)}%` }}
       >
-        <span>
-          Daily Target: <strong>{number(goal)} kcal</strong>
-        </span>
+        {showGoalLabel && (
+          <span>
+            Daily Target: <strong>{number(goal)} kcal</strong>
+          </span>
+        )}
       </div>
       {days.map((d, i) => {
         const isCurrent = selectedDate ? d.date === selectedDate : i === 6;

@@ -501,6 +501,7 @@ export default function ProgressScreen() {
                 <Chart
                   data={chartData}
                   goal={goal}
+                  showGoalLabel={false}
                   selectedDate={timeframe === "today" ? selectedDay || date : undefined}
                   onSelectDate={(d) => {
                     setSelectedDay(d);

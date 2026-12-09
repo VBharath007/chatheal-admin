@@ -22,8 +22,12 @@ import {
   Check,
   ExternalLink,
   Leaf,
+  KeyRound,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
+import { api } from "@/lib/api";
 import { usePortal } from "../portal-context";
 import { Empty, WhatsAppIcon } from "../ui";
 import { resolveClientAvatar } from "@/lib/clientAvatar";
@@ -388,6 +392,26 @@ export default function ClientsScreen() {
   const [chatMessage, setChatMessage] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState<string>("care");
+  const [resetTarget, setResetTarget] = useState<any | null>(null);
+  const [resetPwd, setResetPwd] = useState("");
+  const [showResetPwd, setShowResetPwd] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetErr, setResetErr] = useState("");
+  const [resetSuccess, setResetSuccess] = useState("");
+
+  const generateClientPwd = () => {
+    const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lower = "abcdefghjkmnpqrstuvwxyz";
+    const digits = "23456789";
+    const syms = "@#$!";
+    const all = upper + lower + digits + syms;
+    const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+    const chars = [pick(upper), pick(lower), pick(digits), pick(syms)];
+    for (let i = 0; i < 8; i++) chars.push(pick(all));
+    setResetPwd(chars.sort(() => Math.random() - 0.5).join(""));
+    setShowResetPwd(true);
+    setResetErr("");
+  };
 
   const openWhatsApp = (client: any) => {
     const firstName = client.name.split(" ")[0];
@@ -778,6 +802,21 @@ export default function ClientsScreen() {
                                 onClick={() => open("clientEdit", c)}
                               >
                                 <Pencil size={15} />
+                              </button>
+
+                              <button
+                                className="lux-btn-edit-icon"
+                                aria-label={"Reset password for " + c.name}
+                                title="Reset Client Password"
+                                onClick={() => {
+                                  setResetTarget(c);
+                                  setResetPwd("");
+                                  setShowResetPwd(false);
+                                  setResetErr("");
+                                  setResetSuccess("");
+                                }}
+                              >
+                                <KeyRound size={15} />
                               </button>
 
                               <button
@@ -1382,6 +1421,169 @@ export default function ClientsScreen() {
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {resetTarget && (
+            <div
+              className="lux-modal-backdrop"
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 9999,
+                background: "rgba(15, 23, 42, 0.45)",
+                backdropFilter: "blur(4px)",
+                display: "grid",
+                placeItems: "center",
+                padding: "16px",
+              }}
+              onClick={() => setResetTarget(null)}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  maxWidth: "440px",
+                  background: "#ffffff",
+                  borderRadius: "20px",
+                  padding: "24px",
+                  boxShadow: "0 24px 60px rgba(15, 23, 42, 0.22)",
+                  border: "1px solid #d1fae5",
+                  display: "grid",
+                  gap: "14px",
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: "17px", color: "#0f2b25" }}>
+                      Reset Client Password
+                    </h3>
+                    <p style={{ margin: "2px 0 0", fontSize: "12.5px", color: "#64748b" }}>
+                      {resetTarget.name} · {resetTarget.email}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setResetTarget(null)}
+                    style={{
+                      width: "30px",
+                      height: "30px",
+                      borderRadius: "999px",
+                      border: "1px solid #e2e8f0",
+                      background: "#ffffff",
+                      cursor: "pointer",
+                      display: "grid",
+                      placeItems: "center",
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setResetBusy(true);
+                    setResetErr("");
+                    setResetSuccess("");
+                    try {
+                      await api(`/clients/${resetTarget.id}/reset-password`, "POST", {
+                        newPassword: resetPwd,
+                      });
+                      setResetSuccess(
+                        `Password updated for ${resetTarget.email}. Share this new password with the client.`,
+                      );
+                    } catch (err: any) {
+                      setResetErr(err?.message || "Could not reset password.");
+                    } finally {
+                      setResetBusy(false);
+                    }
+                  }}
+                  style={{ display: "grid", gap: "10px" }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f2b25" }}>
+                      New Password (min 10 chars, A-z, 0-9, symbol)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={generateClientPwd}
+                      style={{
+                        border: "1px solid #a7f3d0",
+                        background: "#ecfdf5",
+                        color: "#065f46",
+                        borderRadius: "999px",
+                        padding: "3px 10px",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Generate Strong
+                    </button>
+                  </div>
+
+                  <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                    <input
+                      type={showResetPwd ? "text" : "password"}
+                      value={resetPwd}
+                      onChange={(e) => setResetPwd(e.target.value)}
+                      placeholder="Enter new strong password"
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "10px 38px 10px 12px",
+                        borderRadius: "10px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13.5px",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPwd((v) => !v)}
+                      aria-label={showResetPwd ? "Hide password" : "Show password"}
+                      style={{
+                        position: "absolute",
+                        right: "10px",
+                        background: "transparent",
+                        border: "none",
+                        color: "#64748b",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {showResetPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+
+                  {resetErr && (
+                    <p style={{ margin: 0, fontSize: "12.5px", color: "#b91c1c", background: "#fef2f2", padding: "8px 10px", borderRadius: "8px" }}>
+                      {resetErr}
+                    </p>
+                  )}
+                  {resetSuccess && (
+                    <p style={{ margin: 0, fontSize: "12.5px", color: "#065f46", background: "#ecfdf5", padding: "8px 10px", borderRadius: "8px" }}>
+                      {resetSuccess}
+                    </p>
+                  )}
+
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "4px" }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setResetTarget(null)}
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn primary"
+                      disabled={resetBusy || !resetPwd}
+                    >
+                      {resetBusy ? "Saving…" : "Reset Password"}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}

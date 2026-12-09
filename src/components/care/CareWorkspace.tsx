@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   X,
   Check,
+  Utensils,
 } from "lucide-react";
 import { request, download, today } from "../diet/shared";
 import "./care.css";
@@ -29,6 +30,26 @@ type Food = Record<Nutrient, number | null> & {
   food: string;
   portion: string;
   servings: number;
+};
+type ClientPlanItem = {
+  id: string;
+  day: number;
+  meal: string;
+  food: string;
+  planned: string;
+  source: string;
+};
+type ClientPlan = {
+  id: string;
+  title: string;
+  category_id: string;
+  category_name: string;
+  week: string;
+  program_week: number | null;
+  status: string;
+  published_at: string | null;
+  recipient_names: string[];
+  items: ClientPlanItem[];
 };
 type Profile = {
   version: number;
@@ -196,6 +217,13 @@ export default function CareWorkspace({
     doneCount: number;
     totalCount: number;
   } | null>(null);
+  const [clientPlans, setClientPlans] = useState<ClientPlan[]>([]);
+  const [clientPlansLoading, setClientPlansLoading] = useState(false);
+  const [selectedWeekFilter, setSelectedWeekFilter] = useState<number | "all">("all");
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
+  const [editingPlanTitle, setEditingPlanTitle] = useState("");
+  const [editingPlanItems, setEditingPlanItems] = useState<ClientPlanItem[]>([]);
+  const [editingPlanDay, setEditingPlanDay] = useState<number | "all">("all");
   const query = `?date=${encodeURIComponent(date)}${admin ? `&user_id=${encodeURIComponent(client)}` : ""}`;
 
   useEffect(() => {
@@ -248,6 +276,29 @@ export default function CareWorkspace({
       active = false;
     };
   }, [query, admin, client]);
+
+  async function loadClientPlans(targetClientId = client) {
+    if (!admin || !targetClientId) return;
+    setClientPlansLoading(true);
+    try {
+      const res = await request(
+        `/care/client-plans?user_id=${encodeURIComponent(targetClientId)}`,
+      );
+      setClientPlans(Array.isArray(res?.plans) ? res.plans : []);
+    } catch (e: any) {
+      setError(e?.message || "Could not load client weekly plans.");
+    } finally {
+      setClientPlansLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    setEditingPlanId(null);
+    setSelectedWeekFilter("all");
+    if (admin && client && section === "weekly-plans") {
+      void loadClientPlans(client);
+    }
+  }, [admin, client, section]);
   async function run(action: () => Promise<void>, text: string) {
     setBusy(true);
     setError("");
@@ -469,6 +520,9 @@ export default function CareWorkspace({
                   admin ? "Client test results" : "Test checklist",
                   ShieldCheck,
                 ],
+                ...(admin
+                  ? [["weekly-plans", "Weekly food charts", Utensils]]
+                  : []),
               ].map(([key, title, Icon]) => {
                 const I = Icon as typeof CalendarDays;
                 return (
@@ -1323,6 +1377,568 @@ export default function CareWorkspace({
                       <Save size={16} />
                       Save client setup
                     </button>
+                  )}
+                </>
+              )}
+
+              {section === "weekly-plans" && admin && (
+                <>
+                  <div className="care-section-head">
+                    <div>
+                      <h4>
+                        Shared weekly food charts
+                        {members.find((m) => m.id === client)?.name
+                          ? ` · ${members.find((m) => m.id === client)?.name}`
+                          : ""}
+                      </h4>
+                      <p>
+                        Check which weeks already have a food chart for this
+                        client, spot any missed weeks, and edit food items
+                        directly.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void loadClientPlans(client)}
+                    >
+                      Refresh
+                    </button>
+                  </div>
+
+                  {clientPlansLoading ? (
+                    <p className="care-muted">Loading weekly food charts…</p>
+                  ) : (
+                    <>
+                      {/* Week Coverage Strip */}
+                      {(() => {
+                        const maxWeek = Math.max(
+                          8,
+                          ...clientPlans.map((p) => p.program_week || 1),
+                        );
+                        const weekNums = Array.from(
+                          { length: maxWeek },
+                          (_, i) => i + 1,
+                        );
+                        const coveredWeeks = new Set(
+                          clientPlans.map((p) => p.program_week || 1),
+                        );
+                        return (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "8px",
+                              marginBottom: "14px",
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSelectedWeekFilter("all")}
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "999px",
+                                fontSize: "12px",
+                                fontWeight: 700,
+                                border:
+                                  selectedWeekFilter === "all"
+                                    ? "1.5px solid #0d7261"
+                                    : "1px solid var(--care-line)",
+                                background:
+                                  selectedWeekFilter === "all"
+                                    ? "#0d7261"
+                                    : "#ffffff",
+                                color:
+                                  selectedWeekFilter === "all"
+                                    ? "#ffffff"
+                                    : "#334155",
+                              }}
+                            >
+                              All weeks ({clientPlans.length})
+                            </button>
+                            {weekNums.map((wNum) => {
+                              const hasPlan = coveredWeeks.has(wNum);
+                              const active = selectedWeekFilter === wNum;
+                              return (
+                                <button
+                                  key={wNum}
+                                  type="button"
+                                  onClick={() =>
+                                    setSelectedWeekFilter(active ? "all" : wNum)
+                                  }
+                                  style={{
+                                    padding: "6px 11px",
+                                    borderRadius: "999px",
+                                    fontSize: "12px",
+                                    fontWeight: 600,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "5px",
+                                    border: active
+                                      ? "1.5px solid #0d7261"
+                                      : hasPlan
+                                        ? "1px solid #a7f3d0"
+                                        : "1px dashed #cbd5e1",
+                                    background: active
+                                      ? "#0d7261"
+                                      : hasPlan
+                                        ? "#ecfdf5"
+                                        : "#f8fafc",
+                                    color: active
+                                      ? "#ffffff"
+                                      : hasPlan
+                                        ? "#065f46"
+                                        : "#64748b",
+                                  }}
+                                >
+                                  {hasPlan && <Check size={12} strokeWidth={3} />}
+                                  <span>Week {wNum}</span>
+                                  {!hasPlan && (
+                                    <small style={{ opacity: 0.75 }}>
+                                      · Missing
+                                    </small>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+
+                      {(() => {
+                        const visiblePlans = clientPlans.filter(
+                          (p) =>
+                            selectedWeekFilter === "all" ||
+                            (p.program_week || 1) === selectedWeekFilter,
+                        );
+                        if (!visiblePlans.length) {
+                          return (
+                            <p className="care-muted">
+                              {selectedWeekFilter === "all"
+                                ? "No weekly food charts have been shared with this client yet. Publish one from Weekly plans."
+                                : `No food chart shared for Week ${selectedWeekFilter} yet.`}
+                            </p>
+                          );
+                        }
+                        const dayNames = [
+                          "Mon",
+                          "Tue",
+                          "Wed",
+                          "Thu",
+                          "Fri",
+                          "Sat",
+                          "Sun",
+                        ];
+                        return (
+                          <div style={{ display: "grid", gap: "12px" }}>
+                            {visiblePlans.map((p) => {
+                              const isEditingThis = editingPlanId === p.id;
+                              return (
+                                <div
+                                  key={p.id}
+                                  style={{
+                                    border: "1px solid var(--care-line)",
+                                    borderRadius: "14px",
+                                    padding: "14px",
+                                    background: "#ffffff",
+                                    display: "grid",
+                                    gap: "10px",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "space-between",
+                                      gap: "12px",
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
+                                    <div>
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          alignItems: "center",
+                                          gap: "8px",
+                                          flexWrap: "wrap",
+                                          marginBottom: "4px",
+                                        }}
+                                      >
+                                        <span
+                                          style={{
+                                            padding: "2px 9px",
+                                            borderRadius: "999px",
+                                            fontSize: "11.5px",
+                                            fontWeight: 700,
+                                            background: "#ecfdf5",
+                                            color: "#065f46",
+                                          }}
+                                        >
+                                          Week {p.program_week || 1}
+                                        </span>
+                                        <span className="care-badge">
+                                          {p.status === "published"
+                                            ? "Published"
+                                            : "Draft"}
+                                        </span>
+                                        <small style={{ color: "#64748b" }}>
+                                          Monday · {p.week}
+                                        </small>
+                                      </div>
+                                      <strong
+                                        style={{
+                                          fontSize: "15px",
+                                          color: "#0f2b25",
+                                        }}
+                                      >
+                                        {p.title}
+                                      </strong>
+                                      <div
+                                        style={{
+                                          fontSize: "12px",
+                                          color: "#64748b",
+                                          marginTop: "2px",
+                                        }}
+                                      >
+                                        {p.items.length} food items
+                                        {p.recipient_names.length > 1
+                                          ? ` · Also shared with: ${p.recipient_names.join(", ")}`
+                                          : ""}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (isEditingThis) {
+                                          setEditingPlanId(null);
+                                        } else {
+                                          setEditingPlanId(p.id);
+                                          setEditingPlanTitle(p.title);
+                                          setEditingPlanItems(
+                                            p.items.map((it) => ({ ...it })),
+                                          );
+                                          setEditingPlanDay("all");
+                                        }
+                                      }}
+                                    >
+                                      <Pencil size={14} />
+                                      {isEditingThis
+                                        ? "Close editor"
+                                        : "Edit food chart"}
+                                    </button>
+                                  </div>
+
+                                  {isEditingThis && (
+                                    <div
+                                      style={{
+                                        borderTop: "1px dashed var(--care-line)",
+                                        paddingTop: "12px",
+                                        display: "grid",
+                                        gap: "10px",
+                                      }}
+                                    >
+                                      <label>
+                                        Plan title
+                                        <input
+                                          type="text"
+                                          maxLength={150}
+                                          value={editingPlanTitle}
+                                          onChange={(e) =>
+                                            setEditingPlanTitle(e.target.value)
+                                          }
+                                        />
+                                      </label>
+
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          gap: "6px",
+                                          flexWrap: "wrap",
+                                        }}
+                                      >
+                                        <button
+                                          type="button"
+                                          style={{
+                                            fontSize: "12px",
+                                            padding: "4px 10px",
+                                            minHeight: "28px",
+                                            fontWeight:
+                                              editingPlanDay === "all"
+                                                ? 700
+                                                : 500,
+                                            background:
+                                              editingPlanDay === "all"
+                                                ? "#ecfdf5"
+                                                : undefined,
+                                            borderColor:
+                                              editingPlanDay === "all"
+                                                ? "#0d7261"
+                                                : undefined,
+                                          }}
+                                          onClick={() => setEditingPlanDay("all")}
+                                        >
+                                          All days ({editingPlanItems.length})
+                                        </button>
+                                        {dayNames.map((dn, idx) => (
+                                          <button
+                                            key={dn}
+                                            type="button"
+                                            style={{
+                                              fontSize: "12px",
+                                              padding: "4px 10px",
+                                              minHeight: "28px",
+                                              fontWeight:
+                                                editingPlanDay === idx
+                                                  ? 700
+                                                  : 500,
+                                              background:
+                                                editingPlanDay === idx
+                                                  ? "#ecfdf5"
+                                                  : undefined,
+                                              borderColor:
+                                                editingPlanDay === idx
+                                                  ? "#0d7261"
+                                                  : undefined,
+                                            }}
+                                            onClick={() =>
+                                              setEditingPlanDay(idx)
+                                            }
+                                          >
+                                            {dn} (
+                                            {
+                                              editingPlanItems.filter(
+                                                (x) => x.day === idx,
+                                              ).length
+                                            }
+                                            )
+                                          </button>
+                                        ))}
+                                      </div>
+
+                                      <div className="care-table-wrap">
+                                        <table>
+                                          <thead>
+                                            <tr>
+                                              <th>Day</th>
+                                              <th>Meal</th>
+                                              <th>Food</th>
+                                              <th>Instructions</th>
+                                              <th></th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {editingPlanItems
+                                              .filter(
+                                                (it) =>
+                                                  editingPlanDay === "all" ||
+                                                  it.day === editingPlanDay,
+                                              )
+                                              .map((it) => (
+                                                <tr key={it.id}>
+                                                  <td>
+                                                    <select
+                                                      value={it.day}
+                                                      onChange={(e) =>
+                                                        setEditingPlanItems(
+                                                          (prev) =>
+                                                            prev.map((x) =>
+                                                              x.id === it.id
+                                                                ? {
+                                                                    ...x,
+                                                                    day: Number(
+                                                                      e.target
+                                                                        .value,
+                                                                    ),
+                                                                  }
+                                                                : x,
+                                                            ),
+                                                        )
+                                                      }
+                                                    >
+                                                      {dayNames.map(
+                                                        (dn, dIdx) => (
+                                                          <option
+                                                            key={dn}
+                                                            value={dIdx}
+                                                          >
+                                                            {dn}
+                                                          </option>
+                                                        ),
+                                                      )}
+                                                    </select>
+                                                  </td>
+                                                  <td>
+                                                    <input
+                                                      type="text"
+                                                      value={it.meal}
+                                                      onChange={(e) =>
+                                                        setEditingPlanItems(
+                                                          (prev) =>
+                                                            prev.map((x) =>
+                                                              x.id === it.id
+                                                                ? {
+                                                                    ...x,
+                                                                    meal: e
+                                                                      .target
+                                                                      .value,
+                                                                  }
+                                                                : x,
+                                                            ),
+                                                        )
+                                                      }
+                                                    />
+                                                  </td>
+                                                  <td>
+                                                    <input
+                                                      type="text"
+                                                      value={it.food}
+                                                      onChange={(e) =>
+                                                        setEditingPlanItems(
+                                                          (prev) =>
+                                                            prev.map((x) =>
+                                                              x.id === it.id
+                                                                ? {
+                                                                    ...x,
+                                                                    food: e
+                                                                      .target
+                                                                      .value,
+                                                                  }
+                                                                : x,
+                                                            ),
+                                                        )
+                                                      }
+                                                    />
+                                                  </td>
+                                                  <td>
+                                                    <input
+                                                      type="text"
+                                                      value={it.planned}
+                                                      onChange={(e) =>
+                                                        setEditingPlanItems(
+                                                          (prev) =>
+                                                            prev.map((x) =>
+                                                              x.id === it.id
+                                                                ? {
+                                                                    ...x,
+                                                                    planned:
+                                                                      e.target
+                                                                        .value,
+                                                                  }
+                                                                : x,
+                                                            ),
+                                                        )
+                                                      }
+                                                    />
+                                                  </td>
+                                                  <td>
+                                                    <button
+                                                      type="button"
+                                                      title="Delete food item"
+                                                      style={{
+                                                        color: "#b91c1c",
+                                                      }}
+                                                      onClick={() =>
+                                                        setEditingPlanItems(
+                                                          (prev) =>
+                                                            prev.filter(
+                                                              (x) =>
+                                                                x.id !== it.id,
+                                                            ),
+                                                        )
+                                                      }
+                                                    >
+                                                      <Trash2 size={13} />
+                                                    </button>
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                          </tbody>
+                                        </table>
+                                      </div>
+
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          gap: "8px",
+                                          flexWrap: "wrap",
+                                        }}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setEditingPlanItems((prev) => [
+                                              ...prev,
+                                              {
+                                                id: crypto.randomUUID(),
+                                                day:
+                                                  editingPlanDay === "all"
+                                                    ? 0
+                                                    : editingPlanDay,
+                                                meal: "Breakfast",
+                                                food: "",
+                                                planned: "",
+                                                source: "manual",
+                                              },
+                                            ])
+                                          }
+                                        >
+                                          <Plus size={14} />
+                                          Add food item
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="care-primary"
+                                          disabled={
+                                            !editingPlanTitle.trim() ||
+                                            !editingPlanItems.length ||
+                                            editingPlanItems.some(
+                                              (x) =>
+                                                !x.meal.trim() ||
+                                                !x.food.trim(),
+                                            )
+                                          }
+                                          onClick={() =>
+                                            void run(async () => {
+                                              await request(
+                                                "/plans/" + p.id,
+                                                "PUT",
+                                                {
+                                                  title:
+                                                    editingPlanTitle.trim(),
+                                                  items: editingPlanItems.map(
+                                                    (x) => ({
+                                                      ...x,
+                                                      meal: x.meal.trim(),
+                                                      food: x.food.trim(),
+                                                      planned:
+                                                        x.planned.trim(),
+                                                    }),
+                                                  ),
+                                                },
+                                              );
+                                              setEditingPlanId(null);
+                                              await loadClientPlans(client);
+                                            }, `Updated Week ${p.program_week || 1} food chart!`)
+                                          }
+                                        >
+                                          <Save size={14} />
+                                          Save updated food chart
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditingPlanId(null)}
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </>
                   )}
                 </>
               )}

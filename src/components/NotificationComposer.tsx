@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bell, Send, Users, User, X, CheckCircle2 } from "lucide-react";
 import { api } from "@/lib/api";
 
@@ -117,9 +118,11 @@ export default function NotificationComposer({
         <span>Notify Clients</span>
       </button>
 
-      {open && (
-        <div
-          role="dialog"
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
           aria-modal="true"
           aria-label="Send Client Notification"
           onClick={() => setOpen(false)}
@@ -361,7 +364,8 @@ export default function NotificationComposer({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
