@@ -99,6 +99,7 @@ export default function DietScreen() {
   const [items, setItems] = useState<Item[]>([]);
   const [day, setDay] = useState(0);
   const [saved, setSaved] = useState("");
+  const [editingPublishedId, setEditingPublishedId] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -700,62 +701,104 @@ export default function DietScreen() {
               </label>
 
               <div className="diet-actions-bar">
-                <button
-                  type="button"
-                  disabled={!category || !items.length || !selectedClients.length}
-                  onClick={() =>
-                    void run(async () => {
-                      const p = await request("/plans", "POST", {
-                        id: saved || undefined,
-                        category_id: category,
-                        week,
-                        program_week: programWeek,
-                        target_user_ids: selectedClients,
-                        title,
-                        items,
-                      });
-                      setSaved(p.id);
-                      await refresh();
-                      setMessage(
-                        `Draft saved for Week ${programWeek} (${selectedClients.length} client${selectedClients.length === 1 ? "" : "s"}). Clients cannot see it until you publish.`,
-                      );
-                    })
-                  }
-                >
-                  Save draft
-                </button>
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={!saved || !reviewed || !selectedClients.length}
-                  onClick={() =>
-                    void run(async () => {
-                      const recipientNames = categoryClients
-                        .filter((m) => selectedClients.includes(m.id))
-                        .map((m) => m.name);
-                      await request("/plans/" + saved + "/publish", "POST", {
-                        target_user_ids: selectedClients,
-                      });
-                      setSaved("");
-                      setReviewed(false);
-                      setItems([]);
-                      await refresh();
-                      setMessage(
-                        `Published Week ${programWeek} plan to ${recipientNames.length} selected client${recipientNames.length === 1 ? "" : "s"}.`,
-                      );
-                      setPublishPopup({
-                        week: programWeek,
-                        monday: week,
-                        names: recipientNames,
-                      });
-                    })
-                  }
-                >
-                  <Send size={14} />
-                  <span>
-                    Publish to selected client{selectedClients.length === 1 ? "" : "s"} ({selectedClients.length})
-                  </span>
-                </button>
+                {editingPublishedId ? (
+                  <>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={!title.trim() || !items.length}
+                      onClick={() =>
+                        void run(async () => {
+                          await request("/plans/" + editingPublishedId, "PUT", {
+                            title,
+                            items,
+                          });
+                          setEditingPublishedId("");
+                          setSaved("");
+                          setReviewed(false);
+                          setItems([]);
+                          await refresh();
+                          setMessage(
+                            "Updated published plan! Clients immediately see the corrected meals.",
+                          );
+                        })
+                      }
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>Update published plan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPublishedId("");
+                        setItems([]);
+                        setReviewed(false);
+                        setMessage("");
+                      }}
+                    >
+                      Cancel edit
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={!category || !items.length || !selectedClients.length}
+                      onClick={() =>
+                        void run(async () => {
+                          const p = await request("/plans", "POST", {
+                            id: saved || undefined,
+                            category_id: category,
+                            week,
+                            program_week: programWeek,
+                            target_user_ids: selectedClients,
+                            title,
+                            items,
+                          });
+                          setSaved(p.id);
+                          await refresh();
+                          setMessage(
+                            `Draft saved for Week ${programWeek} (${selectedClients.length} client${selectedClients.length === 1 ? "" : "s"}). Clients cannot see it until you publish.`,
+                          );
+                        })
+                      }
+                    >
+                      Save draft
+                    </button>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={!saved || !reviewed || !selectedClients.length}
+                      onClick={() =>
+                        void run(async () => {
+                          const recipientNames = categoryClients
+                            .filter((m) => selectedClients.includes(m.id))
+                            .map((m) => m.name);
+                          await request("/plans/" + saved + "/publish", "POST", {
+                            target_user_ids: selectedClients,
+                          });
+                          setSaved("");
+                          setReviewed(false);
+                          setItems([]);
+                          await refresh();
+                          setMessage(
+                            `Published Week ${programWeek} plan to ${recipientNames.length} selected client${recipientNames.length === 1 ? "" : "s"}.`,
+                          );
+                          setPublishPopup({
+                            week: programWeek,
+                            monday: week,
+                            names: recipientNames,
+                          });
+                        })
+                      }
+                    >
+                      <Send size={14} />
+                      <span>
+                        Publish to selected client{selectedClients.length === 1 ? "" : "s"} ({selectedClients.length})
+                      </span>
+                    </button>
+                  </>
+                )}
               </div>
 
               <p className="hint spaced">
@@ -907,6 +950,7 @@ export default function DietScreen() {
                                       setTitle(p.title);
                                       setItems(p.items);
                                       setSaved(p.id);
+                                      setEditingPublishedId("");
                                       setReviewed(false);
                                       setWarnings([]);
                                       setDay(0);
@@ -916,36 +960,100 @@ export default function DietScreen() {
                                     Edit draft
                                   </button>
                                 ) : (
-                                  <button
-                                    type="button"
-                                    className="diet-reuse-btn"
-                                    onClick={() => {
-                                      const nextWeekNum = p.program_week || 1;
-                                      const cleanTitle = formatHistoryTitle(p);
-                                      setCategory(p.category_id);
-                                      setProgramWeek(nextWeekNum);
-                                      setTitle(cleanTitle);
-                                      setTitleEdited(true);
-                                      setItems(
-                                        (p.items || []).map((it) => ({
-                                          ...it,
-                                          id: crypto.randomUUID(),
-                                        })),
-                                      );
-                                      setSaved("");
-                                      setReviewed(false);
-                                      setWarnings([]);
-                                      setDay(0);
-                                      autoSelectClientsForWeek(p.category_id, nextWeekNum, week);
-                                      setMessage(
-                                        `Loaded "${cleanTitle}" into editor. Choose client(s), edit if needed, and click Save draft to publish.`,
-                                      );
-                                      window.scrollTo({ top: 0, behavior: "smooth" });
-                                    }}
-                                  >
-                                    Reuse &amp; Edit
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const cleanTitle = formatHistoryTitle(p);
+                                        setCategory(p.category_id);
+                                        setWeek(p.week);
+                                        setProgramWeek(p.program_week || 1);
+                                        if (Array.isArray(p.target_user_ids) && p.target_user_ids.length) {
+                                          setSelectedClients(p.target_user_ids);
+                                        }
+                                        setTitle(cleanTitle);
+                                        setTitleEdited(true);
+                                        setItems(
+                                          (p.items || []).map((it) => ({
+                                            ...it,
+                                            id: it.id || crypto.randomUUID(),
+                                          })),
+                                        );
+                                        setSaved("");
+                                        setEditingPublishedId(p.id);
+                                        setReviewed(true);
+                                        setWarnings([]);
+                                        setDay(0);
+                                        setMessage(
+                                          `Editing published plan "${cleanTitle}". Fix any food item or upload a corrected Excel file, then click "Update published plan".`,
+                                        );
+                                        window.scrollTo({ top: 0, behavior: "smooth" });
+                                      }}
+                                    >
+                                      Edit &amp; Update
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="diet-reuse-btn"
+                                      onClick={() => {
+                                        const nextWeekNum = p.program_week || 1;
+                                        const cleanTitle = formatHistoryTitle(p);
+                                        setCategory(p.category_id);
+                                        setProgramWeek(nextWeekNum);
+                                        setTitle(cleanTitle);
+                                        setTitleEdited(true);
+                                        setItems(
+                                          (p.items || []).map((it) => ({
+                                            ...it,
+                                            id: crypto.randomUUID(),
+                                          })),
+                                        );
+                                        setSaved("");
+                                        setEditingPublishedId("");
+                                        setReviewed(false);
+                                        setWarnings([]);
+                                        setDay(0);
+                                        autoSelectClientsForWeek(p.category_id, nextWeekNum, week);
+                                        setMessage(
+                                          `Loaded "${cleanTitle}" into editor. Choose client(s), edit if needed, and click Save draft to publish.`,
+                                        );
+                                        window.scrollTo({ top: 0, behavior: "smooth" });
+                                      }}
+                                    >
+                                      Reuse &amp; Edit
+                                    </button>
+                                  </>
                                 )}
+                                <button
+                                  type="button"
+                                  style={{
+                                    color: "#b91c1c",
+                                    borderColor: "#fecaca",
+                                    background: "#fef2f2",
+                                  }}
+                                  onClick={() => {
+                                    const label = formatHistoryTitle(p);
+                                    if (
+                                      !window.confirm(
+                                        `Remove "${label}" (${p.week})?\n\nClients will no longer see this plan, and you can upload a fresh plan for this week.`,
+                                      )
+                                    ) {
+                                      return;
+                                    }
+                                    void run(async () => {
+                                      await request("/plans/" + p.id, "DELETE");
+                                      if (saved === p.id) setSaved("");
+                                      if (editingPublishedId === p.id) setEditingPublishedId("");
+                                      await refresh();
+                                      setMessage(
+                                        `Removed "${label}". You can now upload and publish a new plan for ${p.week}.`,
+                                      );
+                                    });
+                                  }}
+                                >
+                                  <Trash2 size={13} />
+                                  <span>Remove</span>
+                                </button>
                               </div>
                             </div>
                           ))}
