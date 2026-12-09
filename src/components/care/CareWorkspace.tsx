@@ -12,6 +12,11 @@ import {
   Send,
   ShieldCheck,
   Activity,
+  Pencil,
+  Trash2,
+  CheckCircle2,
+  X,
+  Check,
 } from "lucide-react";
 import { request, download, today } from "../diet/shared";
 import "./care.css";
@@ -28,6 +33,7 @@ type Food = Record<Nutrient, number | null> & {
 type Profile = {
   version: number;
   joined: string | null;
+  report_due_date?: string | null;
   private_notes?: string;
   targets: Targets;
   fields: { id: string; label: string }[];
@@ -178,6 +184,18 @@ export default function CareWorkspace({
   const [share, setShare] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [uploadKey, setUploadKey] = useState(0);
+  const [showAddTest, setShowAddTest] = useState(false);
+  const [newTestCat, setNewTestCat] = useState("");
+  const [newTestDetails, setNewTestDetails] = useState("");
+  const [editingTestId, setEditingTestId] = useState<string | null>(null);
+  const [editTestCat, setEditTestCat] = useState("");
+  const [editTestDetails, setEditTestDetails] = useState("");
+  const [savePopup, setSavePopup] = useState<{
+    clientName: string;
+    dueDate: string | null;
+    doneCount: number;
+    totalCount: number;
+  } | null>(null);
   const query = `?date=${encodeURIComponent(date)}${admin ? `&user_id=${encodeURIComponent(client)}` : ""}`;
 
   useEffect(() => {
@@ -448,7 +466,7 @@ export default function CareWorkspace({
                 ["documents", "Documents & weeks", FileText],
                 [
                   "setup",
-                  admin ? "Client blood test results" : "Test checklist",
+                  admin ? "Client test results" : "Test checklist",
                   ShieldCheck,
                 ],
               ].map(([key, title, Icon]) => {
@@ -934,6 +952,85 @@ export default function CareWorkspace({
                             }
                           />
                         </label>
+                        <div>
+                          <label>
+                            Report submission deadline
+                            <input
+                              type="date"
+                              value={profile.report_due_date || ""}
+                              onChange={(e) =>
+                                updateProfile({
+                                  report_due_date: e.target.value || null,
+                                })
+                              }
+                            />
+                          </label>
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "6px",
+                              flexWrap: "wrap",
+                              marginTop: "6px",
+                            }}
+                          >
+                            <button
+                              type="button"
+                              style={{
+                                fontSize: "11px",
+                                padding: "3px 9px",
+                                minHeight: "26px",
+                              }}
+                              onClick={() => {
+                                const d = new Date();
+                                d.setDate(d.getDate() + 7);
+                                updateProfile({
+                                  report_due_date: d.toISOString().slice(0, 10),
+                                });
+                              }}
+                            >
+                              This week (+7d)
+                            </button>
+                            <button
+                              type="button"
+                              style={{
+                                fontSize: "11px",
+                                padding: "3px 9px",
+                                minHeight: "26px",
+                              }}
+                              onClick={() => {
+                                const now = new Date();
+                                const end = new Date(
+                                  now.getFullYear(),
+                                  now.getMonth() + 1,
+                                  0,
+                                );
+                                const yyyy = end.getFullYear();
+                                const mm = String(end.getMonth() + 1).padStart(2, "0");
+                                const dd = String(end.getDate()).padStart(2, "0");
+                                updateProfile({
+                                  report_due_date: `${yyyy}-${mm}-${dd}`,
+                                });
+                              }}
+                            >
+                              This month
+                            </button>
+                            {profile.report_due_date && (
+                              <button
+                                type="button"
+                                style={{
+                                  fontSize: "11px",
+                                  padding: "3px 9px",
+                                  minHeight: "26px",
+                                }}
+                                onClick={() =>
+                                  updateProfile({ report_due_date: null })
+                                }
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
                       <label>
                         Private coach notes
@@ -948,44 +1045,279 @@ export default function CareWorkspace({
                       </label>
                     </>
                   )}
-                  <h4>Baseline blood-test checklist</h4>
-                  <p className="care-muted">
-                    Your supplied ChatHeal checklist, tracked per client.
-                    Completion is marked by the coach.
-                  </p>
-                  <div className="care-checklist">
-                    {profile.tests.map((t) => (
-                      <label className="care-check" key={t.id}>
-                        <input
-                          type="checkbox"
-                          disabled={!admin}
-                          checked={t.done}
-                          onChange={(e) =>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "12px",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <div>
+                      <h4 style={{ marginBottom: "2px" }}>
+                        Lab &amp; diagnostic test checklist
+                      </h4>
+                      <p className="care-muted" style={{ margin: 0 }}>
+                        Your supplied ChatHeal checklist, tracked per client.
+                        Completion is marked by the coach.
+                      </p>
+                    </div>
+                    {admin && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAddTest((v) => !v)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          padding: "7px 12px",
+                          fontSize: "12.5px",
+                          fontWeight: 600,
+                        }}
+                      >
+                        <Plus size={14} />
+                        Add new test
+                      </button>
+                    )}
+                  </div>
+
+                  {admin && showAddTest && (
+                    <div
+                      style={{
+                        border: "1px solid var(--care-line)",
+                        borderRadius: "12px",
+                        padding: "12px",
+                        background: "var(--care-soft)",
+                        display: "grid",
+                        gap: "8px",
+                      }}
+                    >
+                      <div className="care-grid">
+                        <label>
+                          Test name / category
+                          <input
+                            type="text"
+                            value={newTestCat}
+                            maxLength={120}
+                            placeholder="e.g. Thyroid Profile, Kidney Panel"
+                            onChange={(e) => setNewTestCat(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Test parameters / details
+                          <input
+                            type="text"
+                            value={newTestDetails}
+                            maxLength={1000}
+                            placeholder="e.g. TSH, Free T3, Free T4"
+                            onChange={(e) => setNewTestDetails(e.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <button
+                          type="button"
+                          className="care-primary"
+                          disabled={!newTestCat.trim()}
+                          onClick={() => {
+                            if (!newTestCat.trim()) return;
                             updateProfile({
-                              tests: profile.tests.map((x) =>
-                                x.id === t.id
-                                  ? { ...x, done: e.target.checked }
-                                  : x,
-                              ),
-                            })
-                          }
-                        />
-                        <span>
-                          <strong>{t.category}</strong>
-                          <small>{t.tests}</small>
-                        </span>
-                      </label>
-                    ))}
+                              tests: [
+                                ...profile.tests,
+                                {
+                                  id: crypto.randomUUID(),
+                                  category: newTestCat.trim(),
+                                  tests: newTestDetails.trim(),
+                                  done: false,
+                                },
+                              ],
+                            });
+                            setNewTestCat("");
+                            setNewTestDetails("");
+                            setShowAddTest(false);
+                          }}
+                        >
+                          <Plus size={14} />
+                          Add to checklist
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAddTest(false);
+                            setNewTestCat("");
+                            setNewTestDetails("");
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="care-checklist">
+                    {profile.tests.map((t) => {
+                      const isEditing = admin && editingTestId === t.id;
+                      return (
+                        <div className="care-check" key={t.id}>
+                          <input
+                            type="checkbox"
+                            disabled={!admin}
+                            checked={t.done}
+                            onChange={(e) =>
+                              updateProfile({
+                                tests: profile.tests.map((x) =>
+                                  x.id === t.id
+                                    ? { ...x, done: e.target.checked }
+                                    : x,
+                                ),
+                              })
+                            }
+                          />
+                          {isEditing ? (
+                            <div
+                              style={{
+                                flex: 1,
+                                display: "grid",
+                                gap: "6px",
+                              }}
+                            >
+                              <input
+                                type="text"
+                                value={editTestCat}
+                                maxLength={120}
+                                placeholder="Test name"
+                                style={{ width: "100%", flex: "1 1 auto" }}
+                                onChange={(e) => setEditTestCat(e.target.value)}
+                              />
+                              <input
+                                type="text"
+                                value={editTestDetails}
+                                maxLength={1000}
+                                placeholder="Test parameters / details"
+                                style={{ width: "100%", flex: "1 1 auto" }}
+                                onChange={(e) =>
+                                  setEditTestDetails(e.target.value)
+                                }
+                              />
+                              <div style={{ display: "flex", gap: "6px" }}>
+                                <button
+                                  type="button"
+                                  disabled={!editTestCat.trim()}
+                                  style={{
+                                    padding: "4px 10px",
+                                    minHeight: "28px",
+                                    fontSize: "12px",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                  onClick={() => {
+                                    if (!editTestCat.trim()) return;
+                                    updateProfile({
+                                      tests: profile.tests.map((x) =>
+                                        x.id === t.id
+                                          ? {
+                                              ...x,
+                                              category: editTestCat.trim(),
+                                              tests: editTestDetails.trim(),
+                                            }
+                                          : x,
+                                      ),
+                                    });
+                                    setEditingTestId(null);
+                                  }}
+                                >
+                                  <Check size={12} />
+                                  Apply
+                                </button>
+                                <button
+                                  type="button"
+                                  style={{
+                                    padding: "4px 10px",
+                                    minHeight: "28px",
+                                    fontSize: "12px",
+                                  }}
+                                  onClick={() => setEditingTestId(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <span style={{ flex: 1 }}>
+                                <strong>{t.category}</strong>
+                                <small>{t.tests}</small>
+                              </span>
+                              {admin && (
+                                <div
+                                  style={{
+                                    display: "inline-flex",
+                                    gap: "4px",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <button
+                                    type="button"
+                                    title="Edit test"
+                                    aria-label={`Edit ${t.category}`}
+                                    style={{
+                                      padding: "4px 6px",
+                                      minHeight: "28px",
+                                    }}
+                                    onClick={() => {
+                                      setEditingTestId(t.id);
+                                      setEditTestCat(t.category);
+                                      setEditTestDetails(t.tests);
+                                    }}
+                                  >
+                                    <Pencil size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Delete test"
+                                    aria-label={`Delete ${t.category}`}
+                                    style={{
+                                      padding: "4px 6px",
+                                      minHeight: "28px",
+                                      color: "#b91c1c",
+                                    }}
+                                    onClick={() => {
+                                      updateProfile({
+                                        tests: profile.tests.filter(
+                                          (x) => x.id !== t.id,
+                                        ),
+                                      });
+                                    }}
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                   {admin && (
                     <button
                       type="button"
                       className="care-primary"
                       onClick={() =>
-                        void run(
-                          saveProfile,
-                          "Client setup saved. Defaults apply to new charts.",
-                        )
+                        void run(async () => {
+                          await saveProfile();
+                          setSavePopup({
+                            clientName:
+                              members.find((m) => m.id === client)?.name ||
+                              "Client",
+                            dueDate: profile.report_due_date || null,
+                            doneCount: profile.tests.filter((x) => x.done)
+                              .length,
+                            totalCount: profile.tests.length,
+                          });
+                        }, "Client setup & test checklist saved.")
                       }
                     >
                       <Save size={16} />
@@ -997,6 +1329,104 @@ export default function CareWorkspace({
             </fieldset>
           </>
         )
+      )}
+
+      {savePopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="care-save-popup-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 90,
+            background: "rgba(15, 23, 42, 0.48)",
+            backdropFilter: "blur(4px)",
+            display: "grid",
+            placeItems: "center",
+            padding: "16px",
+          }}
+          onClick={() => setSavePopup(null)}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "420px",
+              background: "#ffffff",
+              borderRadius: "20px",
+              padding: "24px",
+              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.22)",
+              border: "1px solid #d1fae5",
+              display: "grid",
+              gap: "12px",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  color: "#059669",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                }}
+              >
+                <CheckCircle2 size={20} />
+                Saved Successfully
+              </span>
+              <button
+                type="button"
+                aria-label="Close popup"
+                onClick={() => setSavePopup(null)}
+                style={{ padding: "4px", minHeight: "28px" }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <h4
+              id="care-save-popup-title"
+              style={{ margin: 0, fontSize: "18px", color: "#0f2b25" }}
+            >
+              Test checklist updated for {savePopup.clientName}
+            </h4>
+            <p
+              style={{
+                margin: 0,
+                fontSize: "13.5px",
+                color: "#475569",
+                lineHeight: 1.5,
+              }}
+            >
+              {savePopup.doneCount} of {savePopup.totalCount} tests marked
+              completed.
+              {savePopup.dueDate
+                ? ` Report submission deadline set to ${new Date(
+                    savePopup.dueDate + "T00:00:00",
+                  ).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}.`
+                : ""}
+            </p>
+            <button
+              type="button"
+              className="care-primary"
+              style={{ justifySelf: "end", marginTop: "4px" }}
+              onClick={() => setSavePopup(null)}
+            >
+              OK
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );
