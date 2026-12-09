@@ -573,7 +573,11 @@ Stay consistent and let me know how you feel! 💚
                     <div className="lux-member-exclude-grid">
                       {visibleCategoryMembers.map((client) => {
                         const isIncluded = selectedClientIds.includes(client.id);
-                        const avatarUrl = resolveClientAvatar(client.avatar);
+                        const avatarUrl = resolveClientAvatar({
+                          id: client.id,
+                          name: client.name,
+                          gender: client.gender,
+                        });
                         const initial = (client.name || "C").slice(0, 1).toUpperCase();
                         return (
                           <button
