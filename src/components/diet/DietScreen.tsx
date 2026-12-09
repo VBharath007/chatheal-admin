@@ -114,6 +114,8 @@ export default function DietScreen() {
   const [filter, setFilter] = useState("");
   const [memberCategoryFilter, setMemberCategoryFilter] = useState("all");
   const [historyCategory, setHistoryCategory] = useState("all");
+  const [historyView, setHistoryView] = useState<"history" | "weekwise">("history");
+  const [expandedWeekKey, setExpandedWeekKey] = useState<string | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
 
   async function refresh() {
@@ -850,12 +852,30 @@ export default function DietScreen() {
             </div>
 
             <div className="diet-card">
-              <div className="diet-history-head">
+              <div className="diet-history-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
                 <div>
                   <h3>Plan history by category</h3>
                   <p className="hint" style={{ marginTop: "2px" }}>
-                    Plans are grouped separately by category. Click <strong>Reuse &amp; Edit</strong> on any past plan to customize and send it to another client.
+                    {historyView === "weekwise"
+                      ? "Food charts ordered Week 1 → Week 24 so you can quickly pick and assign Week 1, Week 2, etc. for new clients."
+                      : "Plans are grouped separately by category. Click Reuse & Edit on any past plan to customize and send it to another client."}
                   </p>
+                </div>
+                <div className="diet-history-tabs" style={{ margin: 0 }}>
+                  <button
+                    type="button"
+                    className={`diet-history-tab ${historyView === "history" ? "active" : ""}`}
+                    onClick={() => setHistoryView("history")}
+                  >
+                    Saved history
+                  </button>
+                  <button
+                    type="button"
+                    className={`diet-history-tab ${historyView === "weekwise" ? "active" : ""}`}
+                    onClick={() => setHistoryView("weekwise")}
+                  >
+                    Food week-wise (Week 1 →)
+                  </button>
                 </div>
               </div>
 
@@ -896,15 +916,122 @@ export default function DietScreen() {
                           .map((p) => [p.category_id, p.category_name]),
                       ).entries(),
                     ).map(([catId, catName]) => {
-                      const groupPlans = plans.filter((p) => p.category_id === catId);
+                      const rawGroupPlans = plans.filter((p) => p.category_id === catId);
+                      const weekWisePlans = (() => {
+                        const seen = new Map<string, Plan>();
+                        for (const p of rawGroupPlans) {
+                          const wNum = p.program_week || 1;
+                          const sig = `${wNum}::${(p.items || []).length}::${formatHistoryTitle(p)}`;
+                          if (!seen.has(sig)) seen.set(sig, p);
+                        }
+                        return Array.from(seen.values()).sort(
+                          (a, b) => (a.program_week || 1) - (b.program_week || 1),
+                        );
+                      })();
+                      const groupPlans =
+                        historyView === "weekwise" ? weekWisePlans : rawGroupPlans;
                       return (
                         <div key={catId} className="diet-history-group">
                           <div className="diet-history-group-title">
                             <span>{catName}</span>
-                            <small>{groupPlans.length} plan{groupPlans.length === 1 ? "" : "s"}</small>
+                            <small>
+                              {groupPlans.length}{" "}
+                              {historyView === "weekwise" ? "week chart" : "plan"}
+                              {groupPlans.length === 1 ? "" : "s"}
+                            </small>
                           </div>
 
-                          {groupPlans.map((p) => (
+                          {groupPlans.map((p) =>
+                            historyView === "weekwise" ? (
+                              <div className="diet-history-card" key={p.id} style={{ flexDirection: "column", alignItems: "stretch", gap: "10px" }}>
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+                                  <div className="diet-history-info">
+                                    <div className="diet-history-badges">
+                                      <span className="diet-week-badge match">
+                                        Week {p.program_week || 1}
+                                      </span>
+                                      <span className="diet-history-date">
+                                        {p.items?.length || 0} food items
+                                      </span>
+                                    </div>
+                                    <b className="diet-history-title">{formatHistoryTitle(p)}</b>
+                                  </div>
+                                  <div className="diet-history-actions">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedWeekKey((prev) =>
+                                          prev === p.id ? null : p.id,
+                                        )
+                                      }
+                                    >
+                                      {expandedWeekKey === p.id ? "Hide foods" : "View foods"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="diet-reuse-btn"
+                                      onClick={() => {
+                                        const nextWeekNum = p.program_week || 1;
+                                        const cleanTitle = formatHistoryTitle(p);
+                                        setCategory(p.category_id);
+                                        setProgramWeek(nextWeekNum);
+                                        setTitle(cleanTitle);
+                                        setTitleEdited(true);
+                                        setItems(
+                                          (p.items || []).map((it) => ({
+                                            ...it,
+                                            id: crypto.randomUUID(),
+                                          })),
+                                        );
+                                        setSaved("");
+                                        setEditingPublishedId("");
+                                        setReviewed(false);
+                                        setWarnings([]);
+                                        setDay(0);
+                                        autoSelectClientsForWeek(p.category_id, nextWeekNum, week);
+                                        setMessage(
+                                          `Loaded Week ${nextWeekNum} food chart ("${cleanTitle}"). Select your client(s) and click Save draft to publish.`,
+                                        );
+                                        window.scrollTo({ top: 0, behavior: "smooth" });
+                                      }}
+                                    >
+                                      Use Week {p.program_week || 1}
+                                    </button>
+                                  </div>
+                                </div>
+                                {expandedWeekKey === p.id && (
+                                  <div
+                                    style={{
+                                      borderTop: "1px dashed #cbd5e1",
+                                      paddingTop: "8px",
+                                      display: "grid",
+                                      gap: "4px",
+                                      fontSize: "12.5px",
+                                      color: "#334155",
+                                      maxHeight: "200px",
+                                      overflowY: "auto",
+                                    }}
+                                  >
+                                    {(p.items || []).slice(0, 40).map((it) => (
+                                      <div key={it.id} style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                                        <strong style={{ minWidth: "78px", color: "#065f46" }}>
+                                          {days[it.day]?.slice(0, 3) || `Day ${it.day + 1}`} · {it.meal}
+                                        </strong>
+                                        <span>{it.food}</span>
+                                        {it.planned && (
+                                          <span style={{ color: "#64748b" }}>({it.planned})</span>
+                                        )}
+                                      </div>
+                                    ))}
+                                    {(p.items || []).length > 40 && (
+                                      <small style={{ color: "#64748b" }}>
+                                        +{(p.items || []).length - 40} more items
+                                      </small>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
                             <div className="diet-history-card" key={p.id}>
                               <div className="diet-history-info">
                                 <div className="diet-history-badges">
@@ -1056,7 +1183,8 @@ export default function DietScreen() {
                                 </button>
                               </div>
                             </div>
-                          ))}
+                            )
+                          )}
                         </div>
                       );
                     })}
