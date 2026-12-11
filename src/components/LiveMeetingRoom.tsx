@@ -74,6 +74,8 @@ export default function LiveMeetingRoom({
   session,
   userName,
   isAdmin = true,
+  initialMicOn = true,
+  initialCamOn = true,
   onLeave,
 }: {
   session: {
@@ -81,9 +83,12 @@ export default function LiveMeetingRoom({
     title?: string;
     category_name?: string;
     minutes?: number;
+    room?: string;
   } | null;
   userName: string;
   isAdmin?: boolean;
+  initialMicOn?: boolean;
+  initialCamOn?: boolean;
   onLeave: () => void;
 }) {
   const roomRef = useRef<HTMLDivElement>(null);
@@ -392,6 +397,12 @@ export default function LiveMeetingRoom({
         });
         setMicOn(false);
       }
+      stream.getVideoTracks().forEach((t) => {
+        t.enabled = initialCamOn;
+      });
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = initialMicOn;
+      });
       localStreamRef.current = stream;
       setLocalStream(stream);
       setCamOn(stream.getVideoTracks().some((t) => t.enabled));
