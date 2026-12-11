@@ -630,7 +630,7 @@ export default function LiveMeetingRoom({
             <div style={{ fontSize: "12px", color: "#94a3b8" }}>
               {session?.category_name ? `${session.category_name} • ` : ""}
               {isAdmin
-                ? `Host View (${userName}) • ${liveClients.length} client${liveClients.length === 1 ? "" : "s"} live`
+                ? `Host: ${userName} • ${liveClients.length} client${liveClients.length === 1 ? "" : "s"} live`
                 : `Host: ${coachName}`}
             </div>
           </div>
@@ -669,8 +669,17 @@ export default function LiveMeetingRoom({
             type="button"
             onClick={() => {
               const clientOrigin =
-                process.env.NEXT_PUBLIC_CLIENT_URL || "http://localhost:3000";
-              const inviteUrl = `${isAdmin ? clientOrigin : typeof window !== "undefined" ? window.location.origin : clientOrigin}/sessions?session=${roomId}`;
+                process.env.NEXT_PUBLIC_CLIENT_URL ||
+                process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL ||
+                "http://localhost:3000";
+              const baseOrigin = isAdmin
+                ? clientOrigin
+                : typeof window !== "undefined"
+                  ? window.location.origin
+                  : clientOrigin;
+              const inviteUrl = (session as { room?: string } | null)?.room
+                ? `${baseOrigin}/meet?room=${(session as { room?: string }).room}`
+                : `${baseOrigin}/sessions?session=${roomId}`;
               navigator.clipboard?.writeText(inviteUrl);
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);

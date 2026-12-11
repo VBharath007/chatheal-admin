@@ -136,9 +136,17 @@ export default function SessionsScreen() {
           <div className="content-grid lux-sessions-grid">
             {sessions.map((s) => {
               const clientOrigin =
-                process.env.NEXT_PUBLIC_CLIENT_URL || "http://localhost:3000";
+                process.env.NEXT_PUBLIC_CLIENT_URL ||
+                process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL ||
+                (typeof window !== "undefined" &&
+                !window.location.hostname.includes("localhost")
+                  ? window.location.origin
+                  : "http://localhost:3000");
               const shareLink =
-                s.meeting_url || `${clientOrigin}/sessions?session=${s.id}`;
+                s.meeting_url ||
+                (s.room
+                  ? `${clientOrigin}/meet?room=${s.room}`
+                  : `${clientOrigin}/sessions?session=${s.id}`);
               return (
               <section className="panel live-card lux-session-card" key={s.id}>
                 <div className="lux-session-card-header">

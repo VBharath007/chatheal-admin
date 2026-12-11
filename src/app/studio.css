@@ -807,7 +807,7 @@ body .modal.lux-package-studio-modal .modal-content-scroll {
   box-shadow: 0 6px 18px rgba(5, 150, 105, 0.1);
 }
 
-:global([data-theme="dark"]) .lux-pkg-upload-dropzone {
+[data-theme="dark"] .lux-pkg-upload-dropzone {
   background: rgba(16, 185, 129, 0.08);
   border-color: rgba(52, 211, 153, 0.45);
 }
@@ -917,8 +917,8 @@ body .modal.lux-package-studio-modal .modal-content-scroll {
   background: #fbfdfb;
 }
 
-:global([data-theme="dark"]) .lux-media-card,
-:global(body.dark-mode) .lux-media-card {
+[data-theme="dark"] .lux-media-card,
+body.dark-mode .lux-media-card {
   background: rgba(16, 28, 24, 0.72);
   border-color: rgba(167, 243, 208, 0.2);
 }
