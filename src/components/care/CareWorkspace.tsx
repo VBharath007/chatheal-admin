@@ -282,6 +282,22 @@ export default function CareWorkspace({
     };
   }, [query, admin, client]);
 
+  useEffect(() => {
+    if (!admin || !client) return;
+    const timer = setInterval(() => {
+      if (dirty || busy) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
+      request("/care/workspace" + query)
+        .then((d) => {
+          hydrate(d);
+        })
+        .catch(() => {});
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [query, admin, client, dirty, busy]);
+
   async function loadClientPlans(targetClientId = client) {
     if (!admin || !targetClientId) return;
     setClientPlansLoading(true);
