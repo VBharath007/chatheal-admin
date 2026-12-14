@@ -30,6 +30,7 @@ type Food = Record<Nutrient, number | null> & {
   food: string;
   portion: string;
   servings: number;
+  image?: string | null;
 };
 type ClientPlanItem = {
   id: string;
@@ -223,6 +224,10 @@ export default function CareWorkspace({
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   const [editingPlanTitle, setEditingPlanTitle] = useState("");
   const [editingPlanItems, setEditingPlanItems] = useState<ClientPlanItem[]>([]);
+  const [previewFoodImage, setPreviewFoodImage] = useState<{
+    src: string;
+    food: string;
+  } | null>(null);
   const [editingPlanDay, setEditingPlanDay] = useState<number | "all">("all");
   const query = `?date=${encodeURIComponent(date)}${admin ? `&user_id=${encodeURIComponent(client)}` : ""}`;
 
@@ -576,6 +581,7 @@ export default function CareWorkspace({
                               <thead>
                                 <tr>
                                   <th>Food (Client Updated)</th>
+                                  <th>Photo</th>
                                   <th>Portion</th>
                                   <th>Servings</th>
                                   {nutrients.map((k) => (
@@ -587,6 +593,42 @@ export default function CareWorkspace({
                                 {(chart.rows || []).map((r) => (
                                   <tr key={r.id}>
                                     <td>{r.food}</td>
+                                    <td>
+                                      {r.image ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPreviewFoodImage({
+                                              src: r.image!,
+                                              food: r.food,
+                                            })
+                                          }
+                                          title="Click to view full food photo"
+                                          style={{
+                                            padding: 0,
+                                            border: "1px solid #cbd5e1",
+                                            borderRadius: "8px",
+                                            overflow: "hidden",
+                                            background: "#f8fafc",
+                                            cursor: "pointer",
+                                            display: "inline-flex",
+                                          }}
+                                        >
+                                          <img
+                                            src={r.image}
+                                            alt={r.food}
+                                            style={{
+                                              width: "44px",
+                                              height: "44px",
+                                              objectFit: "cover",
+                                              display: "block",
+                                            }}
+                                          />
+                                        </button>
+                                      ) : (
+                                        "—"
+                                      )}
+                                    </td>
                                     <td>{r.portion || "—"}</td>
                                     <td>{r.servings}</td>
                                     {nutrients.map((k) => (
@@ -653,6 +695,38 @@ export default function CareWorkspace({
                               {data.chart?.published
                                 ? "Update published chart"
                                 : "Publish to client"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  !window.confirm(
+                                    `Clear all logged meals, food photos, charts, and wellness check-ins for Week ${data.week_number} of this client? This cannot be undone.`,
+                                  )
+                                )
+                                  return;
+                                void run(async () => {
+                                  const res = await request(
+                                    `/care/clear-week${query}`,
+                                    "POST",
+                                    { date },
+                                  );
+                                  const fresh = await request("/care/workspace" + query);
+                                  hydrate(fresh);
+                                  setMessage(
+                                    `Cleared Week ${res.week_number} data (${res.week_start} to ${res.week_end}).`,
+                                  );
+                                }, "");
+                              }}
+                              style={{
+                                marginLeft: "auto",
+                                color: "#b91c1c",
+                                borderColor: "#fecaca",
+                                background: "#fef2f2",
+                              }}
+                            >
+                              <Trash2 size={16} />
+                              Clear Week {data.week_number} Data
                             </button>
                           </div>
                         </>
@@ -2041,6 +2115,79 @@ export default function CareWorkspace({
             >
               OK
             </button>
+          </div>
+        </div>
+      )}
+      {previewFoodImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewFoodImage.food}
+          onClick={() => setPreviewFoodImage(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.72)",
+            backdropFilter: "blur(6px)",
+            zIndex: 9999,
+            display: "grid",
+            placeItems: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: "18px",
+              padding: "16px",
+              maxWidth: "min(560px, 92vw)",
+              width: "100%",
+              boxShadow: "0 24px 60px rgba(15, 23, 42, 0.35)",
+              display: "grid",
+              gap: "12px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <strong style={{ fontSize: "15px", color: "#0f2a24" }}>
+                {previewFoodImage.food}
+              </strong>
+              <button
+                type="button"
+                aria-label="Close photo preview"
+                onClick={() => setPreviewFoodImage(null)}
+                style={{
+                  border: "1px solid #e2e8f0",
+                  background: "#f8fafc",
+                  borderRadius: "999px",
+                  width: "32px",
+                  height: "32px",
+                  display: "grid",
+                  placeItems: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <img
+              src={previewFoodImage.src}
+              alt={previewFoodImage.food}
+              style={{
+                width: "100%",
+                maxHeight: "70vh",
+                objectFit: "contain",
+                borderRadius: "12px",
+                background: "#0f172a",
+              }}
+            />
           </div>
         </div>
       )}
