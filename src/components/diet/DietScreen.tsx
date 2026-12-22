@@ -126,6 +126,10 @@ export default function DietScreen() {
   const [error, setError] = useState("");
   const [reportDate, setReportDate] = useState(today());
   const [filter, setFilter] = useState("");
+  const [clientSearch, setClientSearch] = useState("");
+  const [selectedReportClientId, setSelectedReportClientId] = useState("");
+  const [clientReportPlans, setClientReportPlans] = useState<any[]>([]);
+  const [clientReportLoading, setClientReportLoading] = useState(false);
   const [memberCategoryFilter, setMemberCategoryFilter] = useState("all");
   const [historyCategory, setHistoryCategory] = useState("all");
   const [historyView, setHistoryView] = useState<"history" | "weekwise">("history");
@@ -201,6 +205,56 @@ export default function DietScreen() {
     }
   }, [category, programWeek, week, members.length, cats.length]);
 
+  useEffect(() => {
+    if (tab !== "reports") return;
+    const filteredClients = members.filter(
+      (m) =>
+        m.active &&
+        (!filter || m.category_id === filter) &&
+        (!clientSearch.trim() ||
+          m.name.toLowerCase().includes(clientSearch.trim().toLowerCase()) ||
+          m.email.toLowerCase().includes(clientSearch.trim().toLowerCase())),
+    );
+    const activeClient =
+      filteredClients.find((m) => m.id === selectedReportClientId) ||
+      filteredClients[0] ||
+      null;
+    if (!activeClient) {
+      setClientReportPlans([]);
+      setReports([]);
+      return;
+    }
+    if (activeClient.id !== selectedReportClientId) {
+      setSelectedReportClientId(activeClient.id);
+      return;
+    }
+    let alive = true;
+    setClientReportLoading(true);
+    Promise.all([
+      request(`/care/client-plans?user_id=${encodeURIComponent(activeClient.id)}`),
+      request(
+        `/reports?date=${encodeURIComponent(reportDate)}&user_id=${encodeURIComponent(activeClient.id)}`,
+      ),
+    ])
+      .then(([plansRes, repRes]) => {
+        if (!alive) return;
+        setClientReportPlans(Array.isArray(plansRes?.plans) ? plansRes.plans : []);
+        setReports(Array.isArray(repRes) ? repRes : []);
+      })
+      .catch(() => {
+        if (alive) {
+          setClientReportPlans([]);
+          setReports([]);
+        }
+      })
+      .finally(() => {
+        if (alive) setClientReportLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tab, selectedReportClientId, reportDate, filter, clientSearch, members]);
+
   function dirty(next: Item[]) {
     setItems(next);
     setSaved("");
@@ -264,7 +318,7 @@ export default function DietScreen() {
           {[
             ["plans", "Weekly plans", CalendarDays],
             ["members", "Categories & clients", Users],
-            ["reports", "Daily reports", FileSpreadsheet],
+            ["reports", "Client report", FileSpreadsheet],
             ["care", "Client workspace", Users],
           ].map(([v, l, Icon]: any) => (
             <button
@@ -1312,100 +1366,60 @@ export default function DietScreen() {
           </div>
         )}
 
-        {tab === "reports" && (
-          <div className="diet-card">
-            <h3>Daily reports</h3>
-            <div className="diet-reports-toolbar">
-              <label>
-                Date
-                <input
-                  type="date"
-                  max={today()}
-                  value={reportDate}
-                  onChange={(e) => {
-                    setReportDate(e.target.value);
-                    setReports([]);
-                  }}
-                />
-              </label>
-              <label>
-                Category
-                <select
-                  value={filter}
-                  onChange={(e) => {
-                    setFilter(e.target.value);
-                    setReports([]);
+        {tab === "reports" && (() => {
+          const filteredClients = members.filter(
+            (m) =>
+              m.active &&
+              (!filter || m.category_id === filter) &&
+              (!clientSearch.trim() ||
+                m.name.toLowerCase().includes(clientSearch.trim().toLowerCase()) ||
+                m.email.toLowerCase().includes(clientSearch.trim().toLowerCase())),
+          );
+          const activeClient =
+            filteredClients.find((m) => m.id === selectedReportClientId) ||
+            filteredClients[0] ||
+            null;
+          const activeReport =
+            reports.find((r) => r.user_id === activeClient?.id) || reports[0] || null;
+          const planItems = activeReport?.items || [];
+          const planEntries = activeReport?.entries || [];
+          const planExtras = activeReport?.extras || [];
+          const takenCount = planItems.filter((it) => {
+            const en = planEntries.find((x) => x.id === it.id);
+            return en?.status === "planned";
+          }).length;
+          const changedCount = planItems.filter((it) => {
+            const en = planEntries.find((x) => x.id === it.id);
+            return en?.status === "changed";
+          }).length;
+          const skippedCount = planItems.filter((it) => {
+            const en = planEntries.find((x) => x.id === it.id);
+            return en?.status === "skipped";
+          }).length;
+          const pendingCount = Math.max(
+            0,
+            planItems.length - takenCount - changedCount - skippedCount,
+          );
+
+          return (
+            <div style={{ display: "grid", gap: "16px" }}>
+              {/* Simple Filter & Search Bar */}
+              <div className="diet-card">
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    flexWrap: "wrap",
+                    marginBottom: "14px",
                   }}
                 >
-                  <option value="">All categories</option>
-                  {cats.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                className="primary"
-                onClick={() =>
-                  void run(async () =>
-                    setReports(
-                      await request(
-                        "/reports?date=" +
-                          reportDate +
-                          "&category_id=" +
-                          encodeURIComponent(filter),
-                      ),
-                    ),
-                  )
-                }
-              >
-                Show reports
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void run(() =>
-                    download(
-                      "/reports.xlsx?date=" +
-                        reportDate +
-                        "&category_id=" +
-                        encodeURIComponent(filter),
-                      "ChatHeal-" + reportDate + ".xlsx",
-                    ),
-                  )
-                }
-              >
-                <FileSpreadsheet size={15} />
-                <span>Download Excel</span>
-              </button>
-            </div>
-
-            <p className="hint spaced">
-              {reports.filter((r) => r.submitted_at).length} submitted ·{" "}
-              {reports.filter((r) => !r.submitted_at && (r.items || []).length).length}{" "}
-              pending
-            </p>
-            {!reports.length && (
-              <p className="hint spaced">
-                Choose a date and press Show reports. Only published plans have
-                recipient reports.
-              </p>
-            )}
-            {reports.map((r) => (
-              <div className="item" key={r.user_id}>
-                <div className="diet-item-row">
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                    <b>{r.name || "Client"}</b>
-                    <span className="pill">{r.category_name}</span>
-                    <span className="hint">
-                      {r.submitted_at
-                        ? "Submitted"
-                        : (r.items || []).length
-                          ? "Pending"
-                          : "No meals planned"}
-                    </span>
+                  <div>
+                    <h3 style={{ margin: 0 }}>Client report</h3>
+                    <p className="hint" style={{ margin: "4px 0 0" }}>
+                      Select a client by package &amp; name to view their weekly Excel plans and daily food adherence.
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -1414,115 +1428,442 @@ export default function DietScreen() {
                         download(
                           "/reports.xlsx?date=" +
                             reportDate +
-                            "&user_id=" +
-                            encodeURIComponent(r.user_id),
-                          (r.name || "Client").replace(/[^a-z0-9]/gi, "_") +
-                            "-" +
-                            reportDate +
-                            ".xlsx",
+                            "&category_id=" +
+                            encodeURIComponent(filter),
+                          "ChatHeal-" + reportDate + ".xlsx",
                         ),
                       )
                     }
                   >
-                    <FileSpreadsheet size={14} />
-                    <span>Excel</span>
+                    <FileSpreadsheet size={15} />
+                    <span>Download All Excel</span>
                   </button>
                 </div>
-                {r.submitted_at && (
-                  <details>
-                    <summary>View food entries</summary>
-                    {r.items.map((i) => {
-                      const e = r.entries.find((e) => e.id === i.id);
-                      const macros = [
-                        e?.calories != null ? `${e.calories} kcal` : "",
-                        e?.protein != null ? `P: ${e.protein}g` : "",
-                        e?.carbs != null ? `C: ${e.carbs}g` : "",
-                        e?.fat != null ? `F: ${e.fat}g` : "",
-                        e?.fiber != null ? `Fiber: ${e.fiber}g` : "",
-                      ].filter(Boolean);
-                      return (
-                        <div key={i.id} style={{ marginTop: "10px", padding: "10px 12px", borderRadius: "10px", background: "#f7faf8", border: "1px solid #e3ece7" }}>
-                          <b>
-                            {i.meal} · {i.food}
-                          </b>
-                          {e?.replacement_food && (
-                            <div style={{ marginTop: "4px", color: "#0d7261", fontWeight: 600, fontSize: "13px" }}>
-                              Ate instead: {e.replacement_food}
-                            </div>
-                          )}
-                          <div style={{ marginTop: "4px", fontSize: "13px" }}>
-                            Planned: {i.planned || "See food instructions"} →{" "}
-                            <b>
-                              {e?.status === "changed"
-                                ? `${e.quantity} ${e.unit}`
-                                : e?.status === "skipped"
-                                  ? "Not eaten"
-                                  : "As planned"}
-                            </b>
-                            {e?.note ? " · " + e.note : ""}
-                          </div>
-                          {macros.length > 0 && (
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
-                              {macros.map((m, idx) => (
-                                <span key={idx} className="pill" style={{ fontSize: "10.5px", padding: "3px 8px" }}>
-                                  {m}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          {e?.image && (
-                            <div style={{ marginTop: "8px" }}>
-                              <img
-                                src={e.image}
-                                alt={e.replacement_food || i.food}
-                                style={{ width: "84px", height: "84px", objectFit: "cover", borderRadius: "10px", border: "1px solid #d4e3dc" }}
-                              />
-                            </div>
-                          )}
+
+                <div className="diet-reports-toolbar">
+                  <label>
+                    Package / Category
+                    <select
+                      value={filter}
+                      onChange={(e) => {
+                        setFilter(e.target.value);
+                        setSelectedReportClientId("");
+                      }}
+                    >
+                      <option value="">All packages</option>
+                      {cats.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Search client
+                    <input
+                      type="text"
+                      value={clientSearch}
+                      placeholder="Type client name..."
+                      onChange={(e) => setClientSearch(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Date
+                    <input
+                      type="date"
+                      max={today()}
+                      value={reportDate}
+                      onChange={(e) => setReportDate(e.target.value)}
+                    />
+                  </label>
+                </div>
+
+                {/* Client Name Cards */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                    gap: "10px",
+                    marginTop: "14px",
+                  }}
+                >
+                  {filteredClients.map((m) => {
+                    const isSelected = activeClient?.id === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setSelectedReportClientId(m.id)}
+                        style={{
+                          textAlign: "left",
+                          padding: "12px 14px",
+                          borderRadius: "14px",
+                          border: isSelected
+                            ? "2px solid #0d7261"
+                            : "1px solid #d9e7e0",
+                          background: isSelected ? "#ecfdf5" : "#ffffff",
+                          cursor: "pointer",
+                          display: "grid",
+                          gap: "4px",
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: "14px", color: "#0f2a24" }}>
+                          {m.name}
                         </div>
-                      );
-                    })}
-                    {r.extras.map((e, i) => {
-                      const macros = [
-                        e.calories != null ? `${e.calories} kcal` : "",
-                        e.protein != null ? `P: ${e.protein}g` : "",
-                        e.carbs != null ? `C: ${e.carbs}g` : "",
-                        e.fat != null ? `F: ${e.fat}g` : "",
-                        e.fiber != null ? `Fiber: ${e.fiber}g` : "",
-                      ].filter(Boolean);
-                      return (
-                        <div key={i} style={{ marginTop: "10px", padding: "10px 12px", borderRadius: "10px", background: "#fffbeb", border: "1px solid #fde68a" }}>
-                          <b>
-                            Extra / Hotel Food: {e.food} · {e.quantity} {e.unit}
-                          </b>
-                          {e.note && <div style={{ marginTop: "4px", fontSize: "13px" }}>{e.note}</div>}
-                          {macros.length > 0 && (
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
-                              {macros.map((m, idx) => (
-                                <span key={idx} className="pill" style={{ fontSize: "10.5px", padding: "3px 8px" }}>
-                                  {m}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          {e.image && (
-                            <div style={{ marginTop: "8px" }}>
-                              <img
-                                src={e.image}
-                                alt={e.food}
-                                style={{ width: "84px", height: "84px", objectFit: "cover", borderRadius: "10px", border: "1px solid #fde68a" }}
-                              />
-                            </div>
-                          )}
+                        <div style={{ fontSize: "11.5px", color: "#475569" }}>
+                          {cats.find((c) => c.id === m.category_id)?.name || "No package"}
                         </div>
-                      );
-                    })}
-                  </details>
-                )}
+                        <div style={{ display: "flex", gap: "6px", marginTop: "2px", flexWrap: "wrap" }}>
+                          <span className="pill" style={{ fontSize: "10.5px", padding: "2px 8px" }}>
+                            Week {m.current_week || 1}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                  {!filteredClients.length && (
+                    <p className="hint">No active clients match this package/search.</p>
+                  )}
+                </div>
               </div>
-            ))}
-          </div>
-        )}
+
+              {activeClient && (
+                <>
+                  {/* Selected Client Header + Weekly Excel Plans */}
+                  <div className="diet-card">
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        flexWrap: "wrap",
+                        marginBottom: "12px",
+                      }}
+                    >
+                      <div>
+                        <h3 style={{ margin: 0 }}>{activeClient.name} — Weekly Diet Excel Plans</h3>
+                        <p className="hint" style={{ margin: "4px 0 0" }}>
+                          Package: <strong>{cats.find((c) => c.id === activeClient.category_id)?.name || "General"}</strong> · Week {activeClient.current_week || 1}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void run(() =>
+                            download(
+                              `/reports.xlsx?date=${reportDate}&user_id=${encodeURIComponent(activeClient.id)}`,
+                              `${activeClient.name.replace(/[^a-z0-9]/gi, "_")}-${reportDate}.xlsx`,
+                            ),
+                          )
+                        }
+                      >
+                        <Download size={14} />
+                        <span>Download {activeClient.name} Excel</span>
+                      </button>
+                    </div>
+
+                    {clientReportLoading ? (
+                      <p className="hint">Loading weekly Excel plans...</p>
+                    ) : !clientReportPlans.length ? (
+                      <p className="hint">No weekly Excel diet plans sent to this client yet.</p>
+                    ) : (
+                      <div style={{ display: "grid", gap: "10px" }}>
+                        {clientReportPlans.map((p) => (
+                          <div
+                            key={p.id}
+                            style={{
+                              padding: "12px 14px",
+                              borderRadius: "12px",
+                              border: "1px solid #d9e7e0",
+                              background: "#f8fbf9",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "12px",
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                                <strong style={{ fontSize: "14px", color: "#0f2a24" }}>
+                                  {p.program_week ? `Week ${p.program_week}` : "Weekly Plan"} · {p.title}
+                                </strong>
+                                <span className="pill" style={{ fontSize: "10.5px", padding: "2px 8px" }}>
+                                  {p.status}
+                                </span>
+                              </div>
+                              <div className="hint" style={{ marginTop: "3px" }}>
+                                Monday: {p.week}
+                                {p.source_file_name
+                                  ? ` · File: ${String(p.source_file_name).replace(/(\.xlsx)+$/i, ".xlsx")}`
+                                  : ""}
+                              </div>
+                            </div>
+                            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void run(async () => {
+                                    const prev = await request(
+                                      `/plans/${encodeURIComponent(p.id)}/source-preview`,
+                                    );
+                                    setExcelPreview({
+                                      filename:
+                                        prev.filename ||
+                                        p.source_file_name ||
+                                        `${p.title}.xlsx`,
+                                      sheetName: prev.sheetName || p.title,
+                                      rows: Array.isArray(prev.rows) ? prev.rows : [],
+                                      planId: p.id,
+                                    });
+                                  })
+                                }
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  background: "#0d7261",
+                                  borderColor: "transparent",
+                                  color: "#ffffff",
+                                }}
+                              >
+                                <Eye size={14} />
+                                <span>View Excel</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void run(() =>
+                                    download(
+                                      `/plans/${encodeURIComponent(p.id)}/source.xlsx`,
+                                      String(p.source_file_name || `${p.title}.xlsx`).replace(
+                                        /(\.xlsx)+$/i,
+                                        ".xlsx",
+                                      ),
+                                    ),
+                                  )
+                                }
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  background: "#ecfdf5",
+                                  borderColor: "#a7f3d0",
+                                  color: "#065f46",
+                                }}
+                              >
+                                <Download size={14} />
+                                <span>Download</span>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Daily Plan Adherence */}
+                  <div className="diet-card">
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        flexWrap: "wrap",
+                        marginBottom: "12px",
+                      }}
+                    >
+                      <div>
+                        <h3 style={{ margin: 0 }}>
+                          Daily Plan Tracking ({reportDate})
+                        </h3>
+                        <p className="hint" style={{ margin: "4px 0 0" }}>
+                          {activeReport?.submitted_at
+                            ? "Full day submitted by client"
+                            : takenCount + changedCount + skippedCount > 0
+                              ? "Client started updating today's meals"
+                              : planItems.length
+                                ? "Waiting for client updates"
+                                : "No published meals scheduled for this date"}
+                        </p>
+                      </div>
+                      {planItems.length > 0 && (
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                          <span className="pill" style={{ background: "#dcfce7", color: "#166534" }}>
+                            Taken: {takenCount}
+                          </span>
+                          <span className="pill" style={{ background: "#dbeafe", color: "#1e40af" }}>
+                            Changed: {changedCount}
+                          </span>
+                          <span className="pill" style={{ background: "#fee2e2", color: "#991b1b" }}>
+                            Skipped: {skippedCount}
+                          </span>
+                          <span className="pill" style={{ background: "#fef3c7", color: "#92400e" }}>
+                            Pending: {pendingCount}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {planItems.length > 0 && (
+                      <div style={{ overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: "12px" }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                          <thead>
+                            <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
+                              <th style={{ padding: "10px 12px" }}>Meal</th>
+                              <th style={{ padding: "10px 12px" }}>Planned Food</th>
+                              <th style={{ padding: "10px 12px" }}>Client Update</th>
+                              <th style={{ padding: "10px 12px" }}>Status</th>
+                              <th style={{ padding: "10px 12px" }}>Photo</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {planItems.map((it) => {
+                              const en = planEntries.find((x) => x.id === it.id);
+                              const st = en?.status || "Pending";
+                              const badgeStyle =
+                                st === "planned"
+                                  ? { bg: "#dcfce7", fg: "#166534", label: "Taken" }
+                                  : st === "changed"
+                                    ? { bg: "#dbeafe", fg: "#1e40af", label: "Changed" }
+                                    : st === "skipped"
+                                      ? { bg: "#fee2e2", fg: "#991b1b", label: "Skipped" }
+                                      : { bg: "#fef3c7", fg: "#92400e", label: "Pending" };
+                              return (
+                                <tr key={it.id} style={{ borderTop: "1px solid #e2e8f0" }}>
+                                  <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0f4c3a" }}>
+                                    {it.meal}
+                                  </td>
+                                  <td style={{ padding: "10px 12px" }}>
+                                    <div>{it.food}</div>
+                                    {it.planned && (
+                                      <div className="hint" style={{ fontSize: "11.5px" }}>
+                                        Planned: {it.planned}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td style={{ padding: "10px 12px" }}>
+                                    {en ? (
+                                      <>
+                                        {en.replacement_food && (
+                                          <div style={{ fontWeight: 600, color: "#0d7261" }}>
+                                            Ate: {en.replacement_food}
+                                          </div>
+                                        )}
+                                        <div>
+                                          {en.status === "skipped"
+                                            ? "Not eaten"
+                                            : en.quantity != null
+                                              ? `${en.quantity} ${en.unit || ""}`
+                                              : "As planned"}
+                                        </div>
+                                        {en.calories != null && (
+                                          <div className="hint" style={{ fontSize: "11.5px" }}>
+                                            {en.calories} kcal
+                                          </div>
+                                        )}
+                                        {en.note && (
+                                          <div className="hint" style={{ fontSize: "11.5px" }}>
+                                            Note: {en.note}
+                                          </div>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <span className="hint">—</span>
+                                    )}
+                                  </td>
+                                  <td style={{ padding: "10px 12px" }}>
+                                    <span
+                                      className="pill"
+                                      style={{
+                                        background: badgeStyle.bg,
+                                        color: badgeStyle.fg,
+                                        fontSize: "11px",
+                                        padding: "3px 9px",
+                                      }}
+                                    >
+                                      {badgeStyle.label}
+                                    </span>
+                                  </td>
+                                  <td style={{ padding: "10px 12px" }}>
+                                    {en?.image ? (
+                                      <img
+                                        src={en.image}
+                                        alt={en.replacement_food || it.food}
+                                        style={{
+                                          width: "46px",
+                                          height: "46px",
+                                          objectFit: "cover",
+                                          borderRadius: "8px",
+                                          border: "1px solid #cbd5e1",
+                                        }}
+                                      />
+                                    ) : (
+                                      "—"
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {planExtras.length > 0 && (
+                      <div style={{ marginTop: "12px", display: "grid", gap: "8px" }}>
+                        <strong style={{ fontSize: "13px", color: "#92400e" }}>
+                          Extra / Hotel Foods Logged
+                        </strong>
+                        {planExtras.map((ex, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              padding: "10px 12px",
+                              borderRadius: "10px",
+                              background: "#fffbeb",
+                              border: "1px solid #fde68a",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "12px",
+                            }}
+                          >
+                            <div>
+                              <strong>
+                                {ex.food} · {ex.quantity} {ex.unit}
+                              </strong>
+                              {ex.calories != null && (
+                                <span className="hint" style={{ marginLeft: "8px" }}>
+                                  ({ex.calories} kcal)
+                                </span>
+                              )}
+                              {ex.note && <div className="hint">{ex.note}</div>}
+                            </div>
+                            {ex.image && (
+                              <img
+                                src={ex.image}
+                                alt={ex.food}
+                                style={{
+                                  width: "46px",
+                                  height: "46px",
+                                  objectFit: "cover",
+                                  borderRadius: "8px",
+                                }}
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })()}
       </fieldset>
 
       {publishPopup && (
