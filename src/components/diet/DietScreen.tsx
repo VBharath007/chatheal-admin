@@ -7,12 +7,15 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Download,
+  Eye,
   FileSpreadsheet,
   Plus,
   Send,
   Trash2,
   Users,
   Leaf,
+  X,
 } from "lucide-react";
 import { usePortal } from "../portal-context";
 import { request, download, days, today, monday, Item } from "./shared";
@@ -102,6 +105,14 @@ export default function DietScreen() {
   const [editingPublishedId, setEditingPublishedId] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [sourceFile, setSourceFile] = useState<{ name: string; base64: string } | null>(null);
+  const [excelPreview, setExcelPreview] = useState<{
+    filename: string;
+    sheetName: string;
+    rows: string[][];
+    planId?: string;
+    base64?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [publishPopup, setPublishPopup] = useState<{
@@ -193,6 +204,25 @@ export default function DietScreen() {
     setReviewed(false);
   }
 
+  function openLocalExcelPreview(name: string, base64: string, planItems: Item[]) {
+    const meals = Array.from(new Set(planItems.map((i) => i.meal)));
+    const rows: string[][] = [["Day", ...meals]];
+    for (let dIdx = 0; dIdx < 7; dIdx++) {
+      const dayItems = planItems.filter((i) => i.day === dIdx);
+      if (!dayItems.length) continue;
+      rows.push([
+        days[dIdx],
+        ...meals.map((m) =>
+          dayItems
+            .filter((i) => i.meal === m)
+            .map((i) => (i.planned ? `${i.food} (${i.planned})` : i.food))
+            .join(" + "),
+        ),
+      ]);
+    }
+    setExcelPreview({ filename: name, sheetName: "Uploaded Sheet", rows, base64 });
+  }
+
   function edit(id: string, key: keyof Item, value: string) {
     dirty(items.map((i) => (i.id === id ? { ...i, [key]: value } : i)));
   }
@@ -208,6 +238,7 @@ export default function DietScreen() {
     });
     const result = await request("/import", "POST", { base64 });
     const imported = Array.isArray(result?.items) ? result.items : [];
+    setSourceFile({ name: file.name, base64 });
     dirty(imported);
     setWarnings(Array.isArray(result?.warnings) ? result.warnings : []);
     setDay(imported[0]?.day || 0);
@@ -587,6 +618,94 @@ export default function DietScreen() {
                   }}
                 />
               </label>
+              {sourceFile && (
+                <div
+                  style={{
+                    marginTop: "10px",
+                    padding: "8px 12px",
+                    borderRadius: "10px",
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    fontSize: "12.5px",
+                    color: "#065f46",
+                  }}
+                >
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      fontWeight: 600,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                    title={sourceFile.name}
+                  >
+                    <FileSpreadsheet size={15} />
+                    <span>Uploaded Excel: {sourceFile.name}</span>
+                  </span>
+                  <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openLocalExcelPreview(
+                          sourceFile.name,
+                          sourceFile.base64,
+                          items,
+                        )
+                      }
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: "8px",
+                        fontSize: "12px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        background: "#0d7261",
+                        color: "#ffffff",
+                        borderColor: "transparent",
+                      }}
+                    >
+                      <Eye size={13} />
+                      <span>View Excel</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const bytes = Uint8Array.from(atob(sourceFile.base64), (c) =>
+                          c.charCodeAt(0),
+                        );
+                        const url = URL.createObjectURL(
+                          new Blob([bytes], {
+                            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                          }),
+                        );
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = sourceFile.name;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: "8px",
+                        fontSize: "12px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <Download size={13} />
+                      <span>Download</span>
+                    </button>
+                  </div>
+                </div>
+              )}
               <p className="hint spaced">
                 Uses your Day + meal-column format. PDF/Word lab reports are not
                 diet plans. Only .xlsx diet import is supported.
@@ -714,11 +833,18 @@ export default function DietScreen() {
                           await request("/plans/" + editingPublishedId, "PUT", {
                             title,
                             items,
+                            ...(sourceFile
+                              ? {
+                                  source_file_name: sourceFile.name,
+                                  source_file_base64: sourceFile.base64,
+                                }
+                              : {}),
                           });
                           setEditingPublishedId("");
                           setSaved("");
                           setReviewed(false);
                           setItems([]);
+                          setSourceFile(null);
                           await refresh();
                           setMessage(
                             "Updated published plan! Clients immediately see the corrected meals.",
@@ -734,6 +860,7 @@ export default function DietScreen() {
                       onClick={() => {
                         setEditingPublishedId("");
                         setItems([]);
+                        setSourceFile(null);
                         setReviewed(false);
                         setMessage("");
                       }}
@@ -756,6 +883,12 @@ export default function DietScreen() {
                             target_user_ids: selectedClients,
                             title,
                             items,
+                            ...(sourceFile
+                              ? {
+                                  source_file_name: sourceFile.name,
+                                  source_file_base64: sourceFile.base64,
+                                }
+                              : {}),
                           });
                           setSaved(p.id);
                           await refresh();
@@ -782,6 +915,7 @@ export default function DietScreen() {
                           setSaved("");
                           setReviewed(false);
                           setItems([]);
+                          setSourceFile(null);
                           await refresh();
                           setMessage(
                             `Published Week ${programWeek} plan to ${recipientNames.length} selected client${recipientNames.length === 1 ? "" : "s"}.`,
@@ -1153,6 +1287,69 @@ export default function DietScreen() {
                                 )}
                                 <button
                                   type="button"
+                                  title="View uploaded Excel sheet"
+                                  onClick={() =>
+                                    void run(async () => {
+                                      const prev = await request(
+                                        `/plans/${encodeURIComponent(p.id)}/source-preview`,
+                                      );
+                                      setExcelPreview({
+                                        filename:
+                                          prev.filename ||
+                                          (p as any).source_file_name ||
+                                          `${formatHistoryTitle(p)}.xlsx`,
+                                        sheetName: prev.sheetName || formatHistoryTitle(p),
+                                        rows: Array.isArray(prev.rows) ? prev.rows : [],
+                                        planId: p.id,
+                                      });
+                                    })
+                                  }
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "5px",
+                                    background: "#0d7261",
+                                    borderColor: "transparent",
+                                    color: "#ffffff",
+                                  }}
+                                >
+                                  <Eye size={13} />
+                                  <span>View Excel</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  title={
+                                    (p as any).source_file_name
+                                      ? `Download ${(p as any).source_file_name}`
+                                      : "Download uploaded Excel file"
+                                  }
+                                  onClick={() =>
+                                    void run(() =>
+                                      download(
+                                        `/plans/${encodeURIComponent(p.id)}/source.xlsx`,
+                                        (p as any).source_file_name ||
+                                          `${formatHistoryTitle(p)}.xlsx`,
+                                      ),
+                                    )
+                                  }
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "5px",
+                                    background: "#ecfdf5",
+                                    borderColor: "#a7f3d0",
+                                    color: "#065f46",
+                                  }}
+                                >
+                                  <FileSpreadsheet size={13} />
+                                  <span>
+                                    {(p as any).source_file_name
+                                      ? `Excel (${(p as any).source_file_name})`
+                                      : "Uploaded Excel"}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
                                   style={{
                                     color: "#b91c1c",
                                     borderColor: "#fecaca",
@@ -1462,6 +1659,188 @@ export default function DietScreen() {
             >
               Got it
             </button>
+          </div>
+        </div>
+      )}
+      {excelPreview && (
+        <div
+          className="diet-popup-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={excelPreview.filename}
+          onClick={() => setExcelPreview(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: "20px",
+              padding: "20px",
+              width: "min(1100px, 95vw)",
+              maxHeight: "88vh",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
+              boxShadow: "0 28px 70px rgba(15, 23, 42, 0.35)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <FileSpreadsheet size={20} style={{ color: "#0d7261" }} />
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f2a24" }}>
+                    {excelPreview.filename}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#64748b" }}>
+                    Sheet: {excelPreview.sheetName} • {Math.max(0, excelPreview.rows.length - 1)} day rows
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (excelPreview.base64) {
+                      const bytes = Uint8Array.from(atob(excelPreview.base64), (c) =>
+                        c.charCodeAt(0),
+                      );
+                      const url = URL.createObjectURL(
+                        new Blob([bytes], {
+                          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        }),
+                      );
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = excelPreview.filename;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    } else if (excelPreview.planId) {
+                      void run(() =>
+                        download(
+                          `/plans/${encodeURIComponent(excelPreview.planId!)}/source.xlsx`,
+                          excelPreview.filename,
+                        ),
+                      );
+                    }
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "7px 14px",
+                    borderRadius: "10px",
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    color: "#065f46",
+                    fontWeight: 700,
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <Download size={14} />
+                  <span>Download .xlsx</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close Excel viewer"
+                  onClick={() => setExcelPreview(null)}
+                  style={{
+                    width: "34px",
+                    height: "34px",
+                    borderRadius: "999px",
+                    border: "1px solid #e2e8f0",
+                    background: "#f8fafc",
+                    display: "grid",
+                    placeItems: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div
+              style={{
+                overflow: "auto",
+                border: "1px solid #cbd5e1",
+                borderRadius: "12px",
+                flex: 1,
+              }}
+            >
+              {excelPreview.rows.length ? (
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  <thead>
+                    <tr>
+                      {excelPreview.rows[0].map((head, idx) => (
+                        <th
+                          key={idx}
+                          style={{
+                            position: "sticky",
+                            top: 0,
+                            background: "#0d7261",
+                            color: "#ffffff",
+                            textAlign: "left",
+                            padding: "10px 12px",
+                            fontWeight: 700,
+                            borderRight: "1px solid rgba(255,255,255,0.18)",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {head || `Col ${idx + 1}`}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {excelPreview.rows.slice(1).map((row, rIdx) => (
+                      <tr
+                        key={rIdx}
+                        style={{
+                          background: rIdx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                        }}
+                      >
+                        {excelPreview.rows[0].map((_, cIdx) => (
+                          <td
+                            key={cIdx}
+                            style={{
+                              padding: "10px 12px",
+                              borderTop: "1px solid #e2e8f0",
+                              borderRight: "1px solid #e2e8f0",
+                              verticalAlign: "top",
+                              minWidth: cIdx === 0 ? "110px" : "180px",
+                              fontWeight: cIdx === 0 ? 700 : 400,
+                              color: cIdx === 0 ? "#0f4c3a" : "#1e293b",
+                              whiteSpace: "pre-wrap",
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            {row[cIdx] || "—"}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div style={{ padding: "24px", textAlign: "center", color: "#64748b" }}>
+                  No rows found in this Excel sheet.
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
