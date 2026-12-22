@@ -1677,13 +1677,13 @@ export default function DietScreen() {
             onClick={(e) => e.stopPropagation()}
             style={{
               background: "#ffffff",
-              borderRadius: "20px",
-              padding: "20px",
-              width: "min(1100px, 95vw)",
-              maxHeight: "88vh",
+              borderRadius: "16px",
+              padding: "16px 20px",
+              width: "calc(100vw - 24px)",
+              height: "calc(100vh - 24px)",
               display: "flex",
               flexDirection: "column",
-              gap: "14px",
+              gap: "12px",
               boxShadow: "0 28px 70px rgba(15, 23, 42, 0.35)",
             }}
           >
@@ -1700,7 +1700,7 @@ export default function DietScreen() {
                 <FileSpreadsheet size={20} style={{ color: "#0d7261" }} />
                 <div>
                   <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f2a24" }}>
-                    {excelPreview.filename}
+                    {excelPreview.filename.replace(/(\.xlsx)+$/i, ".xlsx")}
                   </div>
                   <div style={{ fontSize: "12px", color: "#64748b" }}>
                     Sheet: {excelPreview.sheetName} • {Math.max(0, excelPreview.rows.length - 1)} day rows
@@ -1959,10 +1959,14 @@ export default function DietScreen() {
                             background: "#0d7261",
                             color: "#ffffff",
                             textAlign: "left",
-                            padding: "10px 12px",
+                            padding: "9px 10px",
+                            fontSize: "11.5px",
                             fontWeight: 700,
                             borderRight: "1px solid rgba(255,255,255,0.18)",
-                            whiteSpace: "nowrap",
+                            whiteSpace: "normal",
+                            ...(idx === 0
+                              ? { position: "sticky", left: 0, zIndex: 3, width: "105px" }
+                              : {}),
                           }}
                         >
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
@@ -2027,15 +2031,24 @@ export default function DietScreen() {
                           <td
                             key={cIdx}
                             style={{
-                              padding: excelEditing && cIdx > 0 ? "6px 8px" : "10px 12px",
+                              padding: excelEditing && cIdx > 0 ? "6px 6px" : "8px 10px",
                               borderTop: "1px solid #e2e8f0",
                               borderRight: "1px solid #e2e8f0",
                               verticalAlign: "top",
-                              minWidth: cIdx === 0 ? "110px" : "180px",
+                              minWidth: cIdx === 0 ? "95px" : "110px",
                               fontWeight: cIdx === 0 ? 700 : 400,
                               color: cIdx === 0 ? "#0f4c3a" : "#1e293b",
+                              background:
+                                cIdx === 0
+                                  ? rIdx % 2 === 0
+                                    ? "#ffffff"
+                                    : "#f8fafc"
+                                  : undefined,
+                              ...(cIdx === 0 ? { position: "sticky", left: 0, zIndex: 1 } : {}),
                               whiteSpace: "pre-wrap",
-                              lineHeight: 1.45,
+                              overflowWrap: "anywhere",
+                              fontSize: "12px",
+                              lineHeight: 1.4,
                             }}
                           >
                             {excelEditing && cIdx > 0 ? (
