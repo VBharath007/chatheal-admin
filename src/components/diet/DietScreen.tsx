@@ -125,6 +125,7 @@ export default function DietScreen() {
   } | null>(null);
   const [error, setError] = useState("");
   const [reportDate, setReportDate] = useState(today());
+  const [reportPeriod, setReportPeriod] = useState<"day" | "week" | "month" | "6months" | "all">("week");
   const [filter, setFilter] = useState("");
   const [clientSearch, setClientSearch] = useState("");
   const [selectedReportClientId, setSelectedReportClientId] = useState("");
@@ -1421,23 +1422,88 @@ export default function DietScreen() {
                       Select a client by package &amp; name to view their weekly Excel plans and daily food adherence.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void run(() =>
-                        download(
-                          "/reports.xlsx?date=" +
-                            reportDate +
-                            "&category_id=" +
-                            encodeURIComponent(filter),
-                          "ChatHeal-" + reportDate + ".xlsx",
-                        ),
-                      )
-                    }
-                  >
-                    <FileSpreadsheet size={15} />
-                    <span>Download All Excel</span>
-                  </button>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() =>
+                        void run(() =>
+                          download(
+                            `/reports.xlsx?period=${reportPeriod}&date=${reportDate}&category_id=${encodeURIComponent(filter)}`,
+                            `ChatHeal-${reportPeriod}-${reportDate}.xlsx`,
+                          ),
+                        )
+                      }
+                    >
+                      <FileSpreadsheet size={15} />
+                      <span>
+                        Download All Excel (
+                        {reportPeriod === "day"
+                          ? "Day"
+                          : reportPeriod === "week"
+                            ? "Week"
+                            : reportPeriod === "month"
+                              ? "Month"
+                              : reportPeriod === "6months"
+                                ? "6 Months"
+                                : "All"}
+                        )
+                      </span>
+                    </button>
+                    {reportPeriod !== "day" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const periodLabel =
+                            reportPeriod === "week"
+                              ? "This Week (7 days)"
+                              : reportPeriod === "month"
+                                ? "This Month"
+                                : reportPeriod === "6months"
+                                  ? "Last 6 Months"
+                                  : "All Time";
+                          if (
+                            !window.confirm(
+                              `Download the ${periodLabel} Excel archive and then CLEAR all client report/meal-log records for ${periodLabel}?\n\nMake sure the Excel download completes. This cannot be undone.`,
+                            )
+                          ) {
+                            return;
+                          }
+                          void run(async () => {
+                            await download(
+                              `/reports.xlsx?period=${reportPeriod}&date=${reportDate}&category_id=${encodeURIComponent(filter)}`,
+                              `ChatHeal-archive-${reportPeriod}-${reportDate}.xlsx`,
+                            );
+                            const cleared = await request("/reports/clear", "POST", {
+                              period: reportPeriod,
+                              date: reportDate,
+                              category_id: filter || undefined,
+                            });
+                            if (activeClient) {
+                              const repRes = await request(
+                                `/reports?date=${encodeURIComponent(reportDate)}&user_id=${encodeURIComponent(activeClient.id)}`,
+                              );
+                              setReports(Array.isArray(repRes) ? repRes : []);
+                            }
+                            setMessage(
+                              `Downloaded archive & cleared ${cleared?.cleared?.reports ?? 0} reports (${cleared?.start_date} to ${cleared?.end_date}).`,
+                            );
+                          });
+                        }}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          background: "#fef2f2",
+                          borderColor: "#fecaca",
+                          color: "#b91c1c",
+                        }}
+                      >
+                        <Trash2 size={14} />
+                        <span>Download &amp; Clear</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="diet-reports-toolbar">
@@ -1475,6 +1541,23 @@ export default function DietScreen() {
                       value={reportDate}
                       onChange={(e) => setReportDate(e.target.value)}
                     />
+                  </label>
+                  <label>
+                    Excel Range
+                    <select
+                      value={reportPeriod}
+                      onChange={(e) =>
+                        setReportPeriod(
+                          e.target.value as "day" | "week" | "month" | "6months" | "all",
+                        )
+                      }
+                    >
+                      <option value="day">Today (1 Day)</option>
+                      <option value="week">Week-wise (7 Days)</option>
+                      <option value="month">1 Month (4 Weeks)</option>
+                      <option value="6months">6 Months Archive</option>
+                      <option value="all">All Time (Overall)</option>
+                    </select>
                   </label>
                 </div>
 
@@ -1552,14 +1635,26 @@ export default function DietScreen() {
                         onClick={() =>
                           void run(() =>
                             download(
-                              `/reports.xlsx?date=${reportDate}&user_id=${encodeURIComponent(activeClient.id)}`,
-                              `${activeClient.name.replace(/[^a-z0-9]/gi, "_")}-${reportDate}.xlsx`,
+                              `/reports.xlsx?period=${reportPeriod}&date=${reportDate}&user_id=${encodeURIComponent(activeClient.id)}`,
+                              `${activeClient.name.replace(/[^a-z0-9]/gi, "_")}-${reportPeriod}-${reportDate}.xlsx`,
                             ),
                           )
                         }
                       >
                         <Download size={14} />
-                        <span>Download {activeClient.name} Excel</span>
+                        <span>
+                          Download {activeClient.name} Excel (
+                          {reportPeriod === "day"
+                            ? "Day"
+                            : reportPeriod === "week"
+                              ? "Week"
+                              : reportPeriod === "month"
+                                ? "Month"
+                                : reportPeriod === "6months"
+                                  ? "6 Months"
+                                  : "All"}
+                          )
+                        </span>
                       </button>
                     </div>
 
