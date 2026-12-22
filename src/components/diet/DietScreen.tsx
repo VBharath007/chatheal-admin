@@ -1751,6 +1751,29 @@ export default function DietScreen() {
                                 <Download size={14} />
                                 <span>Download</span>
                               </button>
+                              <button
+                                type="button"
+                                title="Download this week's client adherence report (Monday to Sunday)"
+                                onClick={() =>
+                                  void run(() =>
+                                    download(
+                                      `/reports.xlsx?period=week&date=${encodeURIComponent(p.week)}&user_id=${encodeURIComponent(activeClient.id)}`,
+                                      `${activeClient.name.replace(/[^a-z0-9]/gi, "_")}-week-${p.week}-report.xlsx`,
+                                    ),
+                                  )
+                                }
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  background: "#eff6ff",
+                                  borderColor: "#bfdbfe",
+                                  color: "#1e40af",
+                                }}
+                              >
+                                <FileSpreadsheet size={14} />
+                                <span>Week Report</span>
+                              </button>
                             </div>
                           </div>
                         ))}
