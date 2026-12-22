@@ -716,101 +716,18 @@ export default function DietScreen() {
             </div>
 
             <div className="diet-card">
-              <h3>2. Review every food &amp; quantity</h3>
-              {warnings.map((w, i) => (
-                <p className="hint" key={i}>
-                  {w}
+              <h3>2. Save &amp; Publish Plan</h3>
+              {items.length > 0 ? (
+                <p className="hint">
+                  Loaded <strong>{items.length}</strong> meal items across{" "}
+                  <strong>{new Set(items.map((x) => x.day)).size}</strong> days.{" "}
+                  {sourceFile ? "Use View Excel above to inspect or edit cells." : ""}
                 </p>
-              ))}
-              <div className="tabs">
-                {days.map((d, i) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={day === i}
-                    onClick={() => setDay(i)}
-                  >
-                    {d.slice(0, 3)} · {items.filter((x) => x.day === i).length}
-                  </button>
-                ))}
-              </div>
-
-              {items
-                .filter((i) => i.day === day)
-                .map((i) => (
-                  <div className="item" key={i.id}>
-                    <div className="diet-grid-2">
-                      <label>
-                        Meal
-                        <input
-                          value={i.meal}
-                          onChange={(e) => edit(i.id, "meal", e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Planned quantity / range
-                        <input
-                          value={i.planned}
-                          placeholder="150 g / 50–100 g / not specified"
-                          onChange={(e) =>
-                            edit(i.id, "planned", e.target.value)
-                          }
-                        />
-                      </label>
-                    </div>
-                    <label className="spaced">
-                      Food / instructions
-                      <textarea
-                        value={i.food}
-                        onChange={(e) => edit(i.id, "food", e.target.value)}
-                      />
-                    </label>
-                    <details>
-                      <summary>Original Excel cell</summary>
-                      <p className="source">
-                        {i.source || "Manually added"}
-                      </p>
-                    </details>
-                    <div className="diet-actions-bar">
-                      <button
-                        type="button"
-                        onClick={() => dirty(items.filter((x) => x.id !== i.id))}
-                      >
-                        <Trash2 size={14} />
-                        <span>Remove item</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-              {!items.some((i) => i.day === day) && (
-                <p className="hint spaced">
-                  No items for {days[day]}. Add a meal if this day is part of
-                  the plan.
+              ) : (
+                <p className="hint">
+                  Upload an Excel (.xlsx) workbook above to save and publish this plan.
                 </p>
               )}
-
-              <div className="diet-actions-bar">
-                <button
-                  type="button"
-                  onClick={() =>
-                    dirty([
-                      ...items,
-                      {
-                        id: crypto.randomUUID(),
-                        day,
-                        meal: "Breakfast",
-                        food: "",
-                        planned: "",
-                        source: "",
-                      },
-                    ])
-                  }
-                >
-                  <Plus size={15} />
-                  <span>Add food item</span>
-                </button>
-              </div>
 
               <label className="check">
                 <input
