@@ -10,7 +10,9 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
+  Pencil,
   Plus,
+  Save,
   Send,
   Trash2,
   Users,
@@ -113,6 +115,7 @@ export default function DietScreen() {
     planId?: string;
     base64?: string;
   } | null>(null);
+  const [excelEditing, setExcelEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [publishPopup, setPublishPopup] = useState<{
@@ -1704,7 +1707,166 @@ export default function DietScreen() {
                   </div>
                 </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                {!excelEditing ? (
+                  <button
+                    type="button"
+                    onClick={() => setExcelEditing(true)}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "7px 14px",
+                      borderRadius: "10px",
+                      background: "#0d7261",
+                      borderColor: "transparent",
+                      color: "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12.5px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Pencil size={14} />
+                    <span>Edit</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void run(async () => {
+                          if (excelPreview.planId) {
+                            await request(
+                              `/plans/${encodeURIComponent(excelPreview.planId)}/source-rows`,
+                              "PUT",
+                              { rows: excelPreview.rows },
+                            );
+                            await refresh();
+                            setMessage("Updated Excel sheet and client meals.");
+                          } else {
+                            const headers = excelPreview.rows[0] || [];
+                            const dayCol = Math.max(
+                              0,
+                              headers.findIndex((h) => h.trim().toLowerCase() === "day"),
+                            );
+                            const nextItems: Item[] = [];
+                            for (let r = 1; r < excelPreview.rows.length; r++) {
+                              const row = excelPreview.rows[r];
+                              const label = String(row[dayCol] || "").trim();
+                              const dayIdx = days.findIndex(
+                                (d) =>
+                                  d.toLowerCase() === label.toLowerCase() ||
+                                  d.slice(0, 3).toLowerCase() === label.toLowerCase(),
+                              );
+                              if (dayIdx < 0) continue;
+                              for (let c = 0; c < headers.length; c++) {
+                                if (c === dayCol) continue;
+                                const source = String(row[c] || "").trim();
+                                const meal = String(headers[c] || "").trim();
+                                if (!source || !meal) continue;
+                                const parts = /water/i.test(meal)
+                                  ? [source]
+                                  : source.split(/\s*\+\s*/).filter(Boolean);
+                                parts.forEach((food) =>
+                                  nextItems.push({
+                                    id: crypto.randomUUID(),
+                                    day: dayIdx,
+                                    meal,
+                                    food,
+                                    planned: "",
+                                    source,
+                                  }),
+                                );
+                              }
+                            }
+                            dirty(nextItems);
+                            setMessage("Updated Excel changes in editor.");
+                          }
+                          setExcelEditing(false);
+                        })
+                      }
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "7px 14px",
+                        borderRadius: "10px",
+                        background: "#059669",
+                        borderColor: "transparent",
+                        color: "#ffffff",
+                        fontWeight: 700,
+                        fontSize: "12.5px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Save size={14} />
+                      <span>Save Changes</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExcelEditing(false)}
+                      style={{
+                        padding: "7px 12px",
+                        borderRadius: "10px",
+                        fontSize: "12.5px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        excelPreview.planId
+                          ? `Delete "${excelPreview.filename}" and remove this plan?`
+                          : `Remove uploaded Excel "${excelPreview.filename}"?`,
+                      )
+                    ) {
+                      return;
+                    }
+                    void run(async () => {
+                      if (excelPreview.planId) {
+                        await request(
+                          `/plans/${encodeURIComponent(excelPreview.planId)}`,
+                          "DELETE",
+                        );
+                        if (saved === excelPreview.planId) setSaved("");
+                        if (editingPublishedId === excelPreview.planId) {
+                          setEditingPublishedId("");
+                        }
+                        await refresh();
+                        setMessage(`Deleted "${excelPreview.filename}".`);
+                      } else {
+                        setSourceFile(null);
+                        setItems([]);
+                        setReviewed(false);
+                        setMessage(`Removed "${excelPreview.filename}".`);
+                      }
+                      setExcelEditing(false);
+                      setExcelPreview(null);
+                    });
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "7px 14px",
+                    borderRadius: "10px",
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    color: "#b91c1c",
+                    fontWeight: 700,
+                    fontSize: "12.5px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <Trash2 size={14} />
+                  <span>Delete</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -1750,7 +1912,10 @@ export default function DietScreen() {
                 <button
                   type="button"
                   aria-label="Close Excel viewer"
-                  onClick={() => setExcelPreview(null)}
+                  onClick={() => {
+                    setExcelEditing(false);
+                    setExcelPreview(null);
+                  }}
                   style={{
                     width: "34px",
                     height: "34px",
@@ -1800,9 +1965,54 @@ export default function DietScreen() {
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {head || `Col ${idx + 1}`}
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                            <span>{head || `Col ${idx + 1}`}</span>
+                            {excelEditing && idx > 0 && excelPreview.rows[0].length > 2 && (
+                              <button
+                                type="button"
+                                title={`Delete ${head} column`}
+                                onClick={() =>
+                                  setExcelPreview((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          rows: prev.rows.map((r) =>
+                                            r.filter((_, cI) => cI !== idx),
+                                          ),
+                                        }
+                                      : null,
+                                  )
+                                }
+                                style={{
+                                  background: "rgba(255,255,255,0.16)",
+                                  border: "none",
+                                  color: "#fff",
+                                  borderRadius: "6px",
+                                  padding: "2px 5px",
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                }}
+                              >
+                                <X size={12} />
+                              </button>
+                            )}
+                          </div>
                         </th>
                       ))}
+                      {excelEditing && (
+                        <th
+                          style={{
+                            position: "sticky",
+                            top: 0,
+                            background: "#0d7261",
+                            color: "#ffffff",
+                            padding: "10px 12px",
+                            width: "54px",
+                          }}
+                        >
+                          Row
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -1817,7 +2027,7 @@ export default function DietScreen() {
                           <td
                             key={cIdx}
                             style={{
-                              padding: "10px 12px",
+                              padding: excelEditing && cIdx > 0 ? "6px 8px" : "10px 12px",
                               borderTop: "1px solid #e2e8f0",
                               borderRight: "1px solid #e2e8f0",
                               verticalAlign: "top",
@@ -1828,9 +2038,81 @@ export default function DietScreen() {
                               lineHeight: 1.45,
                             }}
                           >
-                            {row[cIdx] || "—"}
+                            {excelEditing && cIdx > 0 ? (
+                              <textarea
+                                value={row[cIdx] || ""}
+                                rows={3}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setExcelPreview((prev) => {
+                                    if (!prev) return null;
+                                    const nextRows = prev.rows.map((r, ri) =>
+                                      ri === rIdx + 1
+                                        ? r.map((cell, ci) =>
+                                            ci === cIdx ? val : cell,
+                                          )
+                                        : r,
+                                    );
+                                    return { ...prev, rows: nextRows };
+                                  });
+                                }}
+                                style={{
+                                  width: "100%",
+                                  minWidth: "160px",
+                                  padding: "6px 8px",
+                                  borderRadius: "8px",
+                                  border: "1px solid #cbd5e1",
+                                  fontSize: "12px",
+                                  lineHeight: 1.4,
+                                  resize: "vertical",
+                                  fontFamily: "inherit",
+                                }}
+                              />
+                            ) : (
+                              row[cIdx] || "—"
+                            )}
                           </td>
                         ))}
+                        {excelEditing && (
+                          <td
+                            style={{
+                              padding: "8px",
+                              borderTop: "1px solid #e2e8f0",
+                              textAlign: "center",
+                              verticalAlign: "middle",
+                            }}
+                          >
+                            {excelPreview.rows.length > 2 && (
+                              <button
+                                type="button"
+                                title={`Delete ${row[0] || "day"} row`}
+                                onClick={() =>
+                                  setExcelPreview((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          rows: prev.rows.filter(
+                                            (_, ri) => ri !== rIdx + 1,
+                                          ),
+                                        }
+                                      : null,
+                                  )
+                                }
+                                style={{
+                                  background: "#fef2f2",
+                                  border: "1px solid #fecaca",
+                                  color: "#b91c1c",
+                                  borderRadius: "8px",
+                                  padding: "6px",
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                }}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
