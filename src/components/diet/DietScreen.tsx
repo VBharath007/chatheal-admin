@@ -1984,29 +1984,33 @@ export default function DietScreen() {
                                   </td>
                                   {(
                                     [
-                                      ["calories", "380"],
-                                      ["protein", "18"],
-                                      ["carbs", "42"],
-                                      ["fat", "12"],
-                                      ["fiber", "5"],
+                                      ["calories", "380", "96px"],
+                                      ["protein", "18", "82px"],
+                                      ["carbs", "42", "82px"],
+                                      ["fat", "12", "82px"],
+                                      ["fiber", "5", "82px"],
                                     ] as const
-                                  ).map(([macroKey, ph]) => (
-                                    <td key={macroKey} style={{ padding: "8px" }}>
+                                  ).map(([macroKey, ph, minW]) => (
+                                    <td key={macroKey} style={{ padding: "8px 6px" }}>
                                       <input
-                                        type="number"
-                                        min="0"
-                                        step="0.1"
+                                        type="text"
+                                        inputMode="decimal"
                                         placeholder={ph}
                                         value={en?.[macroKey] ?? ""}
                                         onChange={(e) =>
                                           updateEntryMacro(it.id, macroKey, e.target.value)
                                         }
                                         style={{
-                                          width: "70px",
-                                          padding: "5px 7px",
+                                          width: minW,
+                                          minWidth: minW,
+                                          padding: "7px 8px",
                                           borderRadius: "8px",
                                           border: "1px solid #cbd5e1",
-                                          fontSize: "12px",
+                                          fontSize: "13px",
+                                          fontWeight: 600,
+                                          textAlign: "center",
+                                          color: "#0f2a24",
+                                          background: "#ffffff",
                                         }}
                                       />
                                     </td>
@@ -2076,14 +2080,13 @@ export default function DietScreen() {
                                 Grams / Qty
                                 <div style={{ display: "flex", gap: "4px", marginTop: "4px" }}>
                                   <input
-                                    type="number"
-                                    min="0.1"
-                                    step="0.1"
+                                    type="text"
+                                    inputMode="decimal"
                                     value={ex.quantity}
                                     onChange={(e) =>
                                       updateExtraField(idx, "quantity", e.target.value)
                                     }
-                                    style={{ width: "68px", padding: "6px 8px", borderRadius: "8px", border: "1px solid #fcd34d", fontSize: "12.5px" }}
+                                    style={{ width: "84px", minWidth: "84px", padding: "7px 8px", borderRadius: "8px", border: "1px solid #fcd34d", fontSize: "13px", fontWeight: 600, textAlign: "center", background: "#ffffff" }}
                                   />
                                   <select
                                     value={ex.unit}
@@ -2112,9 +2115,8 @@ export default function DietScreen() {
                                 <label key={k} style={{ fontSize: "11.5px", fontWeight: 600 }}>
                                   {labelText}
                                   <input
-                                    type="number"
-                                    min="0"
-                                    step="0.1"
+                                    type="text"
+                                    inputMode="decimal"
                                     placeholder={ph}
                                     value={ex[k] ?? ""}
                                     onChange={(e) =>
@@ -2123,10 +2125,15 @@ export default function DietScreen() {
                                     style={{
                                       marginTop: "4px",
                                       width: "100%",
-                                      padding: "6px 8px",
+                                      minWidth: "90px",
+                                      padding: "7px 10px",
                                       borderRadius: "8px",
                                       border: "1px solid #fcd34d",
-                                      fontSize: "12.5px",
+                                      fontSize: "13px",
+                                      fontWeight: 600,
+                                      textAlign: "center",
+                                      color: "#0f2a24",
+                                      background: "#ffffff",
                                     }}
                                   />
                                 </label>
