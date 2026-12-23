@@ -2,6 +2,7 @@
 import {
   useEffect,
   useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   CalendarDays,
@@ -20,6 +21,9 @@ import {
   X,
 } from "lucide-react";
 import { usePortal } from "../portal-context";
+import { apiBase } from "@/lib/api";
+import { useNutrition } from "@/hooks/useNutrition";
+import { searchFoods } from "@/services/firebase/foodService";
 import { request, download, days, today, monday, Item } from "./shared";
 import "./diet.css";
 import CareWorkspace from "../care/CareWorkspace";
@@ -91,6 +95,7 @@ type Report = {
 
 export default function DietScreen() {
   const { demo, user } = usePortal();
+  const { computeFoodNutrition } = useNutrition();
   const [tab, setTab] = useState("plans");
   const [cats, setCats] = useState<Category[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -262,6 +267,67 @@ export default function DietScreen() {
       alive = false;
     };
   }, [tab, selectedReportClientId, reportDate, filter, clientSearch, members]);
+
+  async function resolveAdminIndbNutrition(
+    foodText: string,
+    quantity: number | null | undefined,
+    unit: string,
+  ): Promise<{
+    calories: number | null;
+    protein: number | null;
+    carbs: number | null;
+    fat: number | null;
+    fiber: number | null;
+  } | null> {
+    const clean = String(foodText || "").trim();
+    if (!clean) return null;
+    const qty = quantity != null && quantity > 0 ? quantity : null;
+
+    if (!demo) {
+      try {
+        const res = await fetch(apiBase() + "/nutrition/resolve-meal", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "X-Portal": "admin" },
+          body: JSON.stringify({ foodText: clean, quantity: qty, unit: unit || "g" }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.ok) {
+          const payload = await res.json();
+          if (payload?.matched && payload?.nutrition) {
+            return {
+              calories: payload.nutrition.calories ?? null,
+              protein: payload.nutrition.protein ?? null,
+              carbs: payload.nutrition.carbs ?? null,
+              fat: payload.nutrition.fat ?? null,
+              fiber: payload.nutrition.fiber ?? null,
+            };
+          }
+        }
+      } catch {
+        // fallback to client-side INDB calculation
+      }
+    }
+
+    try {
+      const searchRes = await searchFoods({ searchQuery: clean, pageSize: 3 });
+      const food = searchRes.items[0];
+      if (!food || qty === null) return null;
+      const { calculation } = computeFoodNutrition(food, qty, unit || "g");
+      if (!calculation) return null;
+      const round2 = (v: number | null) =>
+        v == null ? null : Math.round(v * 100) / 100;
+      return {
+        calories: round2(calculation.nutrients.energy_kcal),
+        protein: round2(calculation.nutrients.protein_g),
+        carbs: round2(calculation.nutrients.carb_g),
+        fat: round2(calculation.nutrients.fat_g),
+        fiber: round2(calculation.nutrients.fibre_g),
+      };
+    } catch {
+      return null;
+    }
+  }
 
   function dirty(next: Item[]) {
     setItems(next);
@@ -1423,17 +1489,39 @@ export default function DietScreen() {
             field: "quantity" | "unit" | "calories" | "protein" | "carbs" | "fat" | "fiber",
             val: string,
           ) => {
+            let nextQty: number | null = null;
+            let nextUnit = "g";
+            let foodName = "";
+
             setDraftExtras((prev) =>
               prev.map((ex, i) => {
                 if (i !== extraIdx) return ex;
-                if (field === "unit") return { ...ex, unit: val };
+                foodName = ex.food;
+                if (field === "unit") {
+                  nextQty = ex.quantity;
+                  nextUnit = val;
+                  return { ...ex, unit: val };
+                }
                 if (field === "quantity") {
                   const n = Number(val);
-                  return { ...ex, quantity: Number.isFinite(n) && n > 0 ? n : ex.quantity };
+                  nextQty = Number.isFinite(n) && n > 0 ? n : ex.quantity;
+                  nextUnit = ex.unit;
+                  return { ...ex, quantity: nextQty };
                 }
                 return { ...ex, [field]: numOrNull(val) };
               }),
             );
+
+            if ((field === "quantity" || field === "unit") && foodName && nextQty && nextQty > 0) {
+              void resolveAdminIndbNutrition(foodName, nextQty, nextUnit).then((calc) => {
+                if (!calc) return;
+                setDraftExtras((prev) =>
+                  prev.map((ex, i) =>
+                    i === extraIdx && ex.food === foodName ? { ...ex, ...calc } : ex,
+                  ),
+                );
+              });
+            }
           };
           const sumMacro = (k: "calories" | "protein" | "carbs" | "fat" | "fiber") => {
             let total = 0;
@@ -2264,37 +2352,54 @@ export default function DietScreen() {
           </div>
         </div>
       )}
-      {excelPreview && (
-        <div
-          className="diet-popup-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={excelPreview.filename}
-          onClick={() => setExcelPreview(null)}
-        >
+      {excelPreview &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
+            className="diet-popup-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={excelPreview.filename}
+            onClick={() => setExcelPreview(null)}
             style={{
-              background: "#ffffff",
-              borderRadius: "16px",
-              padding: "16px 20px",
-              width: "calc(100vw - 24px)",
-              height: "calc(100vh - 24px)",
+              position: "fixed",
+              inset: 0,
+              zIndex: 9999,
               display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-              boxShadow: "0 28px 70px rgba(15, 23, 42, 0.35)",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "16px",
+              boxSizing: "border-box",
             }}
           >
             <div
+              onClick={(e) => e.stopPropagation()}
               style={{
+                background: "#ffffff",
+                borderRadius: "16px",
+                padding: "18px 22px",
+                width: "min(1380px, calc(100vw - 32px))",
+                maxWidth: "100%",
+                height: "min(860px, calc(100vh - 32px))",
+                maxHeight: "calc(100vh - 32px)",
+                boxSizing: "border-box",
+                overflow: "hidden",
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "12px",
-                flexWrap: "wrap",
+                flexDirection: "column",
+                gap: "14px",
+                boxShadow: "0 28px 70px rgba(15, 23, 42, 0.35)",
               }}
             >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  flexWrap: "wrap",
+                  flexShrink: 0,
+                }}
+              >
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <FileSpreadsheet size={20} style={{ color: "#0d7261" }} />
                 <div>
@@ -2537,14 +2642,18 @@ export default function DietScreen() {
                 border: "1px solid #cbd5e1",
                 borderRadius: "12px",
                 flex: 1,
+                minHeight: 0,
+                minWidth: 0,
               }}
             >
               {excelPreview.rows.length ? (
                 <table
                   style={{
                     width: "100%",
-                    borderCollapse: "collapse",
+                    borderCollapse: "separate",
+                    borderSpacing: 0,
                     fontSize: "12.5px",
+                    tableLayout: "auto",
                   }}
                 >
                   <thead>
@@ -2558,14 +2667,18 @@ export default function DietScreen() {
                             background: "#0d7261",
                             color: "#ffffff",
                             textAlign: "left",
-                            padding: "9px 10px",
+                            verticalAlign: "middle",
+                            padding: "11px 14px",
                             fontSize: "11.5px",
                             fontWeight: 700,
+                            letterSpacing: "0.02em",
+                            textTransform: "uppercase",
                             borderRight: "1px solid rgba(255,255,255,0.18)",
+                            borderBottom: "1px solid #09594c",
                             whiteSpace: "normal",
                             ...(idx === 0
-                              ? { position: "sticky", left: 0, zIndex: 3, width: "105px" }
-                              : {}),
+                              ? { left: 0, zIndex: 4, width: "108px", minWidth: "100px" }
+                              : { zIndex: 2, minWidth: "155px", maxWidth: "260px" }),
                           }}
                         >
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
@@ -2607,10 +2720,12 @@ export default function DietScreen() {
                           style={{
                             position: "sticky",
                             top: 0,
+                            zIndex: 2,
                             background: "#0d7261",
                             color: "#ffffff",
-                            padding: "10px 12px",
+                            padding: "11px 12px",
                             width: "54px",
+                            borderBottom: "1px solid #09594c",
                           }}
                         >
                           Row
@@ -2630,24 +2745,31 @@ export default function DietScreen() {
                           <td
                             key={cIdx}
                             style={{
-                              padding: excelEditing && cIdx > 0 ? "6px 6px" : "8px 10px",
-                              borderTop: "1px solid #e2e8f0",
+                              padding: excelEditing && cIdx > 0 ? "6px 6px" : "11px 14px",
+                              borderBottom: "1px solid #e2e8f0",
                               borderRight: "1px solid #e2e8f0",
                               verticalAlign: "top",
-                              minWidth: cIdx === 0 ? "95px" : "110px",
-                              fontWeight: cIdx === 0 ? 700 : 400,
-                              color: cIdx === 0 ? "#0f4c3a" : "#1e293b",
-                              background:
-                                cIdx === 0
-                                  ? rIdx % 2 === 0
-                                    ? "#ffffff"
-                                    : "#f8fafc"
-                                  : undefined,
-                              ...(cIdx === 0 ? { position: "sticky", left: 0, zIndex: 1 } : {}),
+                              ...(cIdx === 0
+                                ? {
+                                    width: "108px",
+                                    minWidth: "100px",
+                                    fontWeight: 700,
+                                    color: "#0f4c3a",
+                                    position: "sticky",
+                                    left: 0,
+                                    zIndex: 1,
+                                    background: rIdx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                                  }
+                                : {
+                                    minWidth: "155px",
+                                    maxWidth: "280px",
+                                    fontWeight: 400,
+                                    color: "#1e293b",
+                                  }),
                               whiteSpace: "pre-wrap",
-                              overflowWrap: "anywhere",
-                              fontSize: "12px",
-                              lineHeight: 1.4,
+                              overflowWrap: "break-word",
+                              fontSize: "12.5px",
+                              lineHeight: 1.5,
                             }}
                           >
                             {excelEditing && cIdx > 0 ? (
@@ -2689,7 +2811,7 @@ export default function DietScreen() {
                           <td
                             style={{
                               padding: "8px",
-                              borderTop: "1px solid #e2e8f0",
+                              borderBottom: "1px solid #e2e8f0",
                               textAlign: "center",
                               verticalAlign: "middle",
                             }}
@@ -2736,7 +2858,8 @@ export default function DietScreen() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   );

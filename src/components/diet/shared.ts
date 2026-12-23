@@ -1,5 +1,6 @@
 "use client";
 import { apiBase } from "@/lib/api";
+import { convertToGrams } from "@/modules/nutrition/unitConverter";
 export type Item = {
   id: string;
   day: number;
@@ -39,23 +40,43 @@ export function monday() {
 
 const DIET_KEY = "chatheal-diet-demo-v3";
 
-function estimateMacros(food: string) {
+function estimateMacros(food: string, quantity?: number | null, unit = "g") {
   const s = (food || "").toLowerCase();
-  if (s.includes("pumpkin") || s.includes("pumkin")) return { calories: 45, protein: 1, fat: 0, carbs: 10, fiber: 2 };
-  if (s.includes("fenugreek") || s.includes("cumin 1tbs")) return { calories: 35, protein: 2, fat: 1, carbs: 5, fiber: 3 };
-  if (s.includes("seeds powder")) return { calories: 140, protein: 6, fat: 11, carbs: 5, fiber: 4 };
-  if (s.includes("egg") && s.includes("chia")) return { calories: 540, protein: 26, fat: 18, carbs: 64, fiber: 13 };
-  if (s.includes("chicken") && s.includes("millet")) return { calories: 610, protein: 36, fat: 14, carbs: 78, fiber: 12 };
-  if (s.includes("fish") && s.includes("millet")) return { calories: 580, protein: 34, fat: 12, carbs: 78, fiber: 12 };
-  if (s.includes("mutton") && s.includes("millet")) return { calories: 600, protein: 35, fat: 14, carbs: 78, fiber: 12 };
-  if ((s.includes("soya") || s.includes("soyachunks")) && s.includes("millet")) return { calories: 590, protein: 42, fat: 8, carbs: 82, fiber: 14 };
-  if (s.includes("dosai")) return { calories: 290, protein: 12, fat: 5, carbs: 48, fiber: 8 };
-  if (s.includes("black channa")) return { calories: 340, protein: 18, fat: 11, carbs: 42, fiber: 10 };
-  if (s.includes("adai")) return { calories: 345, protein: 15, fat: 9, carbs: 50, fiber: 9 };
-  if (s.includes("cutlet")) return { calories: 350, protein: 17, fat: 11, carbs: 44, fiber: 9 };
-  if (s.includes("rajma")) return { calories: 280, protein: 13, fat: 4, carbs: 46, fiber: 10 };
-  if (s.includes("amla water") || s.includes("liters")) return { calories: 30, protein: 1, fat: 0, carbs: 6, fiber: 2 };
-  return { calories: 220, protein: 9, fat: 6, carbs: 30, fiber: 5 };
+  const per100 = (() => {
+    if (s.includes("pumpkin") || s.includes("pumkin") || s.includes("ash gourd")) return { calories: 17.45, protein: 0.79, fat: 0.14, carbs: 2.84, fiber: 3.37 };
+    if (s.includes("fenugreek") || s.includes("cumin")) return { calories: 356, protein: 17.8, fat: 22.3, carbs: 44.2, fiber: 10.5 };
+    if (s.includes("chia")) return { calories: 486, protein: 16.5, fat: 30.7, carbs: 42.1, fiber: 34.4 };
+    if (s.includes("egg")) return { calories: 134.7, protein: 13.1, fat: 9.0, carbs: 0.0, fiber: 0.0 };
+    if (s.includes("curd")) return { calories: 60.0, protein: 3.1, fat: 4.0, carbs: 3.0, fiber: 0.0 };
+    if (s.includes("apple")) return { calories: 62.4, protein: 0.3, fat: 0.6, carbs: 13.1, fiber: 2.6 };
+    if (s.includes("guava")) return { calories: 32.3, protein: 1.4, fat: 0.3, carbs: 5.1, fiber: 8.6 };
+    if (s.includes("sweet potato")) return { calories: 108.9, protein: 1.3, fat: 0.3, carbs: 24.3, fiber: 4.0 };
+    if (s.includes("chicken")) return { calories: 168.3, protein: 21.8, fat: 9.0, carbs: 0.0, fiber: 0.0 };
+    if (s.includes("fish")) return { calories: 123.0, protein: 19.1, fat: 5.1, carbs: 0.0, fiber: 0.0 };
+    if (s.includes("mutton")) return { calories: 118.0, protein: 21.5, fat: 3.6, carbs: 0.0, fiber: 0.0 };
+    if (s.includes("soya")) return { calories: 381.0, protein: 37.8, fat: 19.4, carbs: 12.8, fiber: 22.6 };
+    if (s.includes("payaru") || s.includes("moong")) return { calories: 293.7, protein: 22.5, fat: 1.1, carbs: 46.1, fiber: 17.0 };
+    if (s.includes("dosai") || s.includes("dosa")) return { calories: 168.0, protein: 4.5, fat: 3.7, carbs: 28.0, fiber: 2.0 };
+    if (s.includes("idli") || s.includes("idly")) return { calories: 146.0, protein: 4.5, fat: 1.0, carbs: 28.0, fiber: 1.2 };
+    if (s.includes("millet") || s.includes("rice")) return { calories: 331.0, protein: 12.3, fat: 4.3, carbs: 60.9, fiber: 8.0 };
+    return null;
+  })();
+
+  if (!per100) return { calories: null, protein: null, fat: null, carbs: null, fiber: null };
+  let grams = 100;
+  if (quantity != null && quantity > 0) {
+    const conv = convertToGrams(quantity, unit || "g", { foodName: food });
+    grams = conv.valid && conv.grams != null ? conv.grams : quantity;
+  }
+  const factor = grams / 100;
+  const r2 = (v: number) => Math.round(v * factor * 100) / 100;
+  return {
+    calories: r2(per100.calories),
+    protein: r2(per100.protein),
+    fat: r2(per100.fat),
+    carbs: r2(per100.carbs),
+    fiber: r2(per100.fiber),
+  };
 }
 
 function seedDietDb() {
@@ -601,7 +622,7 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
         }
         for (const ex of rep.extras || []) {
           if (!ex.food) continue;
-          const est = estimateMacros(ex.food);
+          const est = estimateMacros(ex.food, ex.quantity, ex.unit);
           calories += Number(ex.calories ?? est.calories) || 0;
           protein += Number(ex.protein ?? est.protein) || 0;
           carbs += Number(ex.carbs ?? est.carbs) || 0;
@@ -686,7 +707,7 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
         if (e.status === "skipped") continue;
         const planned = dayItems.find((i: any) => i.id === e.id || i.id === e.item_id);
         const foodName = e.replacement_food || planned?.food || e.food || "Meal";
-        const est = estimateMacros(foodName);
+        const est = estimateMacros(foodName, e.quantity, e.unit);
         eatenRows.push({
           id: e.id || e.item_id || "e-" + eatenRows.length,
           food: foodName,
@@ -704,7 +725,7 @@ function localDietRequest(path: string, method = "GET", body?: any): any {
       for (let idx = 0; idx < (rep.extras || []).length; idx++) {
         const ex = rep.extras[idx];
         if (!ex.food) continue;
-        const est = estimateMacros(ex.food);
+        const est = estimateMacros(ex.food, ex.quantity, ex.unit);
         eatenRows.push({
           id: "ex-" + idx,
           food: ex.food,

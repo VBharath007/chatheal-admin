@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CalendarDays,
   ClipboardList,
@@ -2134,79 +2135,84 @@ export default function CareWorkspace({
           </div>
         </div>
       )}
-      {previewFoodImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={previewFoodImage.food}
-          onClick={() => setPreviewFoodImage(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.72)",
-            backdropFilter: "blur(6px)",
-            zIndex: 9999,
-            display: "grid",
-            placeItems: "center",
-            padding: "20px",
-          }}
-        >
+      {previewFoodImage &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewFoodImage.food}
+            onClick={() => setPreviewFoodImage(null)}
             style={{
-              background: "#ffffff",
-              borderRadius: "18px",
-              padding: "16px",
-              maxWidth: "min(560px, 92vw)",
-              width: "100%",
-              boxShadow: "0 24px 60px rgba(15, 23, 42, 0.35)",
-              display: "grid",
-              gap: "12px",
+              position: "fixed",
+              inset: 0,
+              background: "rgba(15, 23, 42, 0.72)",
+              backdropFilter: "blur(6px)",
+              zIndex: 9999,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "20px",
+              boxSizing: "border-box",
             }}
           >
             <div
+              onClick={(e) => e.stopPropagation()}
               style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
+                background: "#ffffff",
+                borderRadius: "18px",
+                padding: "16px",
+                maxWidth: "min(560px, 92vw)",
+                width: "100%",
+                boxShadow: "0 24px 60px rgba(15, 23, 42, 0.35)",
+                display: "grid",
                 gap: "12px",
               }}
             >
-              <strong style={{ fontSize: "15px", color: "#0f2a24" }}>
-                {previewFoodImage.food}
-              </strong>
-              <button
-                type="button"
-                aria-label="Close photo preview"
-                onClick={() => setPreviewFoodImage(null)}
+              <div
                 style={{
-                  border: "1px solid #e2e8f0",
-                  background: "#f8fafc",
-                  borderRadius: "999px",
-                  width: "32px",
-                  height: "32px",
-                  display: "grid",
-                  placeItems: "center",
-                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
                 }}
               >
-                <X size={16} />
-              </button>
+                <strong style={{ fontSize: "15px", color: "#0f2a24" }}>
+                  {previewFoodImage.food}
+                </strong>
+                <button
+                  type="button"
+                  aria-label="Close photo preview"
+                  onClick={() => setPreviewFoodImage(null)}
+                  style={{
+                    border: "1px solid #e2e8f0",
+                    background: "#f8fafc",
+                    borderRadius: "999px",
+                    width: "32px",
+                    height: "32px",
+                    display: "grid",
+                    placeItems: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <img
+                src={previewFoodImage.src}
+                alt={previewFoodImage.food}
+                style={{
+                  width: "100%",
+                  maxHeight: "70vh",
+                  objectFit: "contain",
+                  borderRadius: "12px",
+                  background: "#0f172a",
+                }}
+              />
             </div>
-            <img
-              src={previewFoodImage.src}
-              alt={previewFoodImage.food}
-              style={{
-                width: "100%",
-                maxHeight: "70vh",
-                objectFit: "contain",
-                borderRadius: "12px",
-                background: "#0f172a",
-              }}
-            />
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }
