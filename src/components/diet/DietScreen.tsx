@@ -72,6 +72,7 @@ type Report = {
     unit: string;
     note: string;
     replacement_food?: string;
+    side_foods?: { food: string; quantity?: number | null; unit?: string }[];
     calories?: number | null;
     protein?: number | null;
     carbs?: number | null;
@@ -2022,9 +2023,17 @@ export default function DietScreen() {
                                   <td style={{ padding: "10px 12px" }}>
                                     {en ? (
                                       <>
-                                        {en.replacement_food && (
+                                        {(en.replacement_food || en.side_foods?.length) && (
                                           <div style={{ fontWeight: 600, color: "#0d7261" }}>
-                                            Ate: {en.replacement_food}
+                                            Ate: {en.replacement_food || "Custom meal"}
+                                            {en.side_foods?.length
+                                              ? " + " +
+                                                en.side_foods
+                                                  .map((sf) =>
+                                                    `${sf.quantity ?? ""} ${sf.unit ?? ""} ${sf.food}`.trim(),
+                                                  )
+                                                  .join(" + ")
+                                              : ""}
                                           </div>
                                         )}
                                         <div>

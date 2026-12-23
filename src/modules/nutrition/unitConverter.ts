@@ -64,7 +64,21 @@ const CORE_INGREDIENT_WEIGHTS: Array<{
   { pattern: /\bmint leaf\b/i, unit: "piece", grams: 0.5, source: "Units.xlsx (Mint leaf: 1 no = 0.5g)" },
   { pattern: /\bdosa\b|\bdosai\b/i, unit: "piece", grams: 80, source: "Standard South Indian Dosa serving (80g)" },
   { pattern: /\bidli\b|\bidly\b/i, unit: "piece", grams: 45, source: "Standard South Indian Idli piece (45g)" },
+  { pattern: /\bvada\b|\bvadai\b/i, unit: "piece", grams: 45, source: "Standard Indian Vada piece (45g)" },
+  { pattern: /\butt?app?am\b/i, unit: "piece", grams: 95, source: "Standard Uttapam piece (95g)" },
+  { pattern: /\badai\b/i, unit: "piece", grams: 85, source: "Standard Adai piece (85g)" },
+  { pattern: /\bappam\b/i, unit: "piece", grams: 60, source: "Standard Appam piece (60g)" },
   { pattern: /\bchapati\b|\broti\b|\bphulka\b/i, unit: "piece", grams: 40, source: "Standard Indian Roti piece (40g)" },
+  { pattern: /\bparath?a\b|\bparotta\b/i, unit: "piece", grams: 65, source: "Standard Paratha piece (65g)" },
+  { pattern: /\bpoor?i\b/i, unit: "piece", grams: 25, source: "Standard Poori piece (25g)" },
+  { pattern: /\bapple\b/i, unit: "piece", grams: 150, source: "Standard medium Apple (150g)" },
+  { pattern: /\bbanana\b/i, unit: "piece", grams: 110, source: "Standard medium Banana edible (110g)" },
+  { pattern: /\bguava\b/i, unit: "piece", grams: 100, source: "Standard medium Guava (100g)" },
+  { pattern: /\borange\b/i, unit: "piece", grams: 130, source: "Standard medium Orange edible (130g)" },
+  { pattern: /\bdate\b|\bdates\b|\bkhajoor\b/i, unit: "piece", grams: 10, source: "Standard Date piece (10g)" },
+  { pattern: /\balmond\b|\bbadam\b/i, unit: "piece", grams: 1.2, source: "Standard Almond piece (1.2g)" },
+  { pattern: /\bwalnut\b/i, unit: "piece", grams: 4, source: "Standard Walnut half (4g)" },
+  { pattern: /\bcashew\b|\bkaju\b/i, unit: "piece", grams: 1.5, source: "Standard Cashew piece (1.5g)" },
 ];
 
 export interface UnitConversionOptions {
