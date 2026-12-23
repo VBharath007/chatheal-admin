@@ -54,6 +54,7 @@ type Plan = {
   recipient_names?: string[];
 };
 type Report = {
+  plan_id?: string;
   user_id: string;
   name: string;
   category_name: string;
@@ -131,6 +132,8 @@ export default function DietScreen() {
   const [selectedReportClientId, setSelectedReportClientId] = useState("");
   const [clientReportPlans, setClientReportPlans] = useState<any[]>([]);
   const [clientReportLoading, setClientReportLoading] = useState(false);
+  const [draftEntries, setDraftEntries] = useState<Report["entries"]>([]);
+  const [draftExtras, setDraftExtras] = useState<Report["extras"]>([]);
   const [memberCategoryFilter, setMemberCategoryFilter] = useState("all");
   const [historyCategory, setHistoryCategory] = useState("all");
   const [historyView, setHistoryView] = useState<"history" | "weekwise">("history");
@@ -240,7 +243,11 @@ export default function DietScreen() {
       .then(([plansRes, repRes]) => {
         if (!alive) return;
         setClientReportPlans(Array.isArray(plansRes?.plans) ? plansRes.plans : []);
-        setReports(Array.isArray(repRes) ? repRes : []);
+        const repArr: Report[] = Array.isArray(repRes) ? repRes : [];
+        setReports(repArr);
+        const firstRep = repArr.find((r) => r.user_id === activeClient.id) || repArr[0];
+        setDraftEntries(firstRep?.entries ? [...firstRep.entries] : []);
+        setDraftExtras(firstRep?.extras ? [...firstRep.extras] : []);
       })
       .catch(() => {
         if (alive) {
@@ -1383,8 +1390,61 @@ export default function DietScreen() {
           const activeReport =
             reports.find((r) => r.user_id === activeClient?.id) || reports[0] || null;
           const planItems = activeReport?.items || [];
-          const planEntries = activeReport?.entries || [];
-          const planExtras = activeReport?.extras || [];
+          const planEntries = draftEntries;
+          const planExtras = draftExtras;
+          const numOrNull = (v: string) =>
+            v.trim() === "" ? null : Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : null;
+          const updateEntryMacro = (
+            itemId: string,
+            field: "calories" | "protein" | "carbs" | "fat" | "fiber",
+            val: string,
+          ) => {
+            const parsed = numOrNull(val);
+            setDraftEntries((prev) => {
+              const idx = prev.findIndex((x) => x.id === itemId);
+              if (idx >= 0) {
+                return prev.map((x) => (x.id === itemId ? { ...x, [field]: parsed } : x));
+              }
+              return [
+                ...prev,
+                {
+                  id: itemId,
+                  status: "planned",
+                  quantity: null as any,
+                  unit: "g",
+                  note: "",
+                  [field]: parsed,
+                },
+              ];
+            });
+          };
+          const updateExtraField = (
+            extraIdx: number,
+            field: "quantity" | "unit" | "calories" | "protein" | "carbs" | "fat" | "fiber",
+            val: string,
+          ) => {
+            setDraftExtras((prev) =>
+              prev.map((ex, i) => {
+                if (i !== extraIdx) return ex;
+                if (field === "unit") return { ...ex, unit: val };
+                if (field === "quantity") {
+                  const n = Number(val);
+                  return { ...ex, quantity: Number.isFinite(n) && n > 0 ? n : ex.quantity };
+                }
+                return { ...ex, [field]: numOrNull(val) };
+              }),
+            );
+          };
+          const sumMacro = (k: "calories" | "protein" | "carbs" | "fat" | "fiber") => {
+            let total = 0;
+            for (const en of planEntries) {
+              if (en.status !== "skipped" && en[k] != null) total += Number(en[k]);
+            }
+            for (const ex of planExtras) {
+              if (ex[k] != null) total += Number(ex[k]);
+            }
+            return Math.round(total * 10) / 10;
+          };
           const takenCount = planItems.filter((it) => {
             const en = planEntries.find((x) => x.id === it.id);
             return en?.status === "planned";
@@ -1832,9 +1892,14 @@ export default function DietScreen() {
                             <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
                               <th style={{ padding: "10px 12px" }}>Meal</th>
                               <th style={{ padding: "10px 12px" }}>Planned Food</th>
-                              <th style={{ padding: "10px 12px" }}>Client Update</th>
+                              <th style={{ padding: "10px 12px" }}>Client Update / Grams</th>
                               <th style={{ padding: "10px 12px" }}>Status</th>
                               <th style={{ padding: "10px 12px" }}>Photo</th>
+                              <th style={{ padding: "10px 8px" }}>Calories (kcal)</th>
+                              <th style={{ padding: "10px 8px" }}>Protein (g)</th>
+                              <th style={{ padding: "10px 8px" }}>Carbs (g)</th>
+                              <th style={{ padding: "10px 8px" }}>Fat (g)</th>
+                              <th style={{ padding: "10px 8px" }}>Fiber (g)</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1877,11 +1942,6 @@ export default function DietScreen() {
                                               ? `${en.quantity} ${en.unit || ""}`
                                               : "As planned"}
                                         </div>
-                                        {en.calories != null && (
-                                          <div className="hint" style={{ fontSize: "11.5px" }}>
-                                            {en.calories} kcal
-                                          </div>
-                                        )}
                                         {en.note && (
                                           <div className="hint" style={{ fontSize: "11.5px" }}>
                                             Note: {en.note}
@@ -1922,6 +1982,35 @@ export default function DietScreen() {
                                       "—"
                                     )}
                                   </td>
+                                  {(
+                                    [
+                                      ["calories", "380"],
+                                      ["protein", "18"],
+                                      ["carbs", "42"],
+                                      ["fat", "12"],
+                                      ["fiber", "5"],
+                                    ] as const
+                                  ).map(([macroKey, ph]) => (
+                                    <td key={macroKey} style={{ padding: "8px" }}>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        step="0.1"
+                                        placeholder={ph}
+                                        value={en?.[macroKey] ?? ""}
+                                        onChange={(e) =>
+                                          updateEntryMacro(it.id, macroKey, e.target.value)
+                                        }
+                                        style={{
+                                          width: "70px",
+                                          padding: "5px 7px",
+                                          borderRadius: "8px",
+                                          border: "1px solid #cbd5e1",
+                                          fontSize: "12px",
+                                        }}
+                                      />
+                                    </td>
+                                  ))}
                                 </tr>
                               );
                             })}
@@ -1931,49 +2020,176 @@ export default function DietScreen() {
                     )}
 
                     {planExtras.length > 0 && (
-                      <div style={{ marginTop: "12px", display: "grid", gap: "8px" }}>
-                        <strong style={{ fontSize: "13px", color: "#92400e" }}>
+                      <div style={{ marginTop: "14px", display: "grid", gap: "10px" }}>
+                        <strong style={{ fontSize: "13.5px", color: "#92400e" }}>
                           Extra / Hotel Foods Logged
                         </strong>
                         {planExtras.map((ex, idx) => (
                           <div
                             key={idx}
                             style={{
-                              padding: "10px 12px",
-                              borderRadius: "10px",
+                              padding: "12px 14px",
+                              borderRadius: "12px",
                               background: "#fffbeb",
                               border: "1px solid #fde68a",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: "12px",
+                              display: "grid",
+                              gap: "10px",
                             }}
                           >
-                            <div>
-                              <strong>
-                                {ex.food} · {ex.quantity} {ex.unit}
-                              </strong>
-                              {ex.calories != null && (
-                                <span className="hint" style={{ marginLeft: "8px" }}>
-                                  ({ex.calories} kcal)
-                                </span>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "12px",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              <div>
+                                <strong style={{ fontSize: "14px" }}>
+                                  {ex.food} · {ex.quantity} {ex.unit}
+                                </strong>
+                                {ex.note && <div className="hint">{ex.note}</div>}
+                              </div>
+                              {ex.image && (
+                                <img
+                                  src={ex.image}
+                                  alt={ex.food}
+                                  style={{
+                                    width: "52px",
+                                    height: "52px",
+                                    objectFit: "cover",
+                                    borderRadius: "8px",
+                                    border: "1px solid #fcd34d",
+                                  }}
+                                />
                               )}
-                              {ex.note && <div className="hint">{ex.note}</div>}
                             </div>
-                            {ex.image && (
-                              <img
-                                src={ex.image}
-                                alt={ex.food}
-                                style={{
-                                  width: "46px",
-                                  height: "46px",
-                                  objectFit: "cover",
-                                  borderRadius: "8px",
-                                }}
-                              />
-                            )}
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
+                                gap: "8px",
+                              }}
+                            >
+                              <label style={{ fontSize: "11.5px", fontWeight: 600 }}>
+                                Grams / Qty
+                                <div style={{ display: "flex", gap: "4px", marginTop: "4px" }}>
+                                  <input
+                                    type="number"
+                                    min="0.1"
+                                    step="0.1"
+                                    value={ex.quantity}
+                                    onChange={(e) =>
+                                      updateExtraField(idx, "quantity", e.target.value)
+                                    }
+                                    style={{ width: "68px", padding: "6px 8px", borderRadius: "8px", border: "1px solid #fcd34d", fontSize: "12.5px" }}
+                                  />
+                                  <select
+                                    value={ex.unit}
+                                    onChange={(e) =>
+                                      updateExtraField(idx, "unit", e.target.value)
+                                    }
+                                    style={{ padding: "6px", borderRadius: "8px", border: "1px solid #fcd34d", fontSize: "12px" }}
+                                  >
+                                    {["g", "ml", "piece", "cup", "tbsp", "tsp", "serving", "liter"].map((u) => (
+                                      <option key={u} value={u}>
+                                        {u}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </label>
+                              {(
+                                [
+                                  ["calories", "Calories (kcal)", "e.g. 380"],
+                                  ["protein", "Protein (g)", "e.g. 18"],
+                                  ["carbs", "Carbs (g)", "e.g. 42"],
+                                  ["fat", "Fat (g)", "e.g. 12"],
+                                  ["fiber", "Fiber (g)", "e.g. 5"],
+                                ] as const
+                              ).map(([k, labelText, ph]) => (
+                                <label key={k} style={{ fontSize: "11.5px", fontWeight: 600 }}>
+                                  {labelText}
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.1"
+                                    placeholder={ph}
+                                    value={ex[k] ?? ""}
+                                    onChange={(e) =>
+                                      updateExtraField(idx, k, e.target.value)
+                                    }
+                                    style={{
+                                      marginTop: "4px",
+                                      width: "100%",
+                                      padding: "6px 8px",
+                                      borderRadius: "8px",
+                                      border: "1px solid #fcd34d",
+                                      fontSize: "12.5px",
+                                    }}
+                                  />
+                                </label>
+                              ))}
+                            </div>
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {(planItems.length > 0 || planExtras.length > 0) && activeReport?.plan_id && (
+                      <div
+                        style={{
+                          marginTop: "14px",
+                          paddingTop: "12px",
+                          borderTop: "1px solid #e2e8f0",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "12px",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: "12px" }}>
+                          <span className="pill">Total: {sumMacro("calories")} kcal</span>
+                          <span className="pill">P: {sumMacro("protein")} g</span>
+                          <span className="pill">C: {sumMacro("carbs")} g</span>
+                          <span className="pill">F: {sumMacro("fat")} g</span>
+                          <span className="pill">Fiber: {sumMacro("fiber")} g</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="primary"
+                          onClick={() =>
+                            void run(async () => {
+                              await request("/reports/review", "PUT", {
+                                plan_id: activeReport.plan_id,
+                                user_id: activeClient.id,
+                                date: reportDate,
+                                submit: true,
+                                entries: planEntries,
+                                extras: planExtras,
+                              });
+                              const repRes = await request(
+                                `/reports?date=${encodeURIComponent(reportDate)}&user_id=${encodeURIComponent(activeClient.id)}`,
+                              );
+                              const repArr: Report[] = Array.isArray(repRes) ? repRes : [];
+                              setReports(repArr);
+                              const refreshed = repArr.find((r) => r.user_id === activeClient.id) || repArr[0];
+                              setDraftEntries(refreshed?.entries ? [...refreshed.entries] : []);
+                              setDraftExtras(refreshed?.extras ? [...refreshed.extras] : []);
+                              setMessage(`Saved & submitted verified nutrition report for ${activeClient.name} (${reportDate}).`);
+                            })
+                          }
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <CheckCircle2 size={15} />
+                          <span>Check &amp; Submit Report</span>
+                        </button>
                       </div>
                     )}
                   </div>
