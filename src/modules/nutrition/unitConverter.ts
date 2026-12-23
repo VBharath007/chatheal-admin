@@ -24,7 +24,7 @@ export function normalizeUnit(unit: string | null | undefined): string {
 }
 
 const LIQUID_FOOD_PATTERN =
-  /\b(water|juice|milk|buttermilk|lassi|tea|coffee|chai|oil|ghee|vinegar|broth|soup|rasam|sambar|coconut milk|almond milk|curd|yogurt)\b/i;
+  /\b(water|juice|milk|buttermilk|lassi|tea|coffee|chai|oil|ghee|vinegar|broth|soup|rasam|sambar|sharbat|smoothie|shake|drink|kanji|decoction|kashayam|coconut milk|almond milk|curd|yogurt)\b/i;
 
 const OIL_PATTERN = /\b(oil|ghee|butter)\b/i;
 

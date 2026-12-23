@@ -313,7 +313,11 @@ export default function DietScreen() {
       const searchRes = await searchFoods({ searchQuery: clean, pageSize: 3 });
       const food = searchRes.items[0];
       if (!food || qty === null) return null;
-      const { calculation } = computeFoodNutrition(food, qty, unit || "g");
+      const { calculation } = computeFoodNutrition(
+        { ...food, foodName: `${food.foodName || food.name || ""} (${clean})`.trim() },
+        qty,
+        unit || "g",
+      );
       if (!calculation) return null;
       const round2 = (v: number | null) =>
         v == null ? null : Math.round(v * 100) / 100;
